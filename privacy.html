@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RageCheck privacy</title>
+<meta name="description" content="What a RageCheck submission stores, for how long, and how to have it deleted.">
+<style>
+  :root { --bg: #15171c; --panel: #1e2128; --panel-2: #262a33; --line: #343945; --text: #e8e6e1; --muted: #a3a7b0; --accent: #d9452b; --tbc: #8fb3ff; --mono: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+  header h1 { margin: 0; font-size: 28px; }
+  header h1 span { color: var(--accent); }
+  header p { margin: 6px 0 0; color: var(--muted); }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-top: 20px; }
+  h2 { font-size: 19px; margin: 0 0 10px; }
+  ul { margin: 6px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+  p { margin: 8px 0; }
+  code { font-family: var(--mono); font-size: 0.92em; background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
+  a { color: var(--tbc); }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Rage<span>Check</span> privacy</h1>
+    <p>What happens to your data when you press Submit on the <a href="index.html">report page</a>, and how to have it deleted.</p>
+  </header>
+
+  <section>
+    <h2>The short version</h2>
+    <ul>
+      <li>The addon never sends anything. WoW 3.3.5 addons cannot use the network. Your data leaves your computer only if you paste your export into the report page and press Submit, then Send it.</li>
+      <li>Before anything is sent, the page shows you the exact text that will go. Nothing else is added to it.</li>
+      <li>There are no accounts, no sign-in, no cookies and no character names.</li>
+      <li>Your IP address is never stored. A salted hash of it is kept for at most two hours, only to limit how often anyone can submit.</li>
+      <li>Published figures are pooled. Your install ID and realm are never shown, and snapshot times only as the week they fall in, pooled with everyone else's.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What is sent and stored</h2>
+    <p>Exactly the export text, which you can read before you send it. It holds:</p>
+    <ul>
+      <li><b>Install ID</b>: a random 16 character code the addon made when you first loaded it, such as <code>7ca5de3397b436f7</code>. It is not linked to your account or character. It lets a newer export from you replace your older one, so the same fights are not counted twice.</li>
+      <li><b>Addon version and class</b> (warrior or druid).</li>
+      <li><b>Realm name</b>, only if you turned it on in game with <code>/ragecheck realm</code>. It is off unless you do.</li>
+      <li><b>Snapshots</b> of your character: level, race, client language, talent points per tree, Anger Management and Endless Rage, druid form, weapon item IDs and speeds, dual wield, weapon skill, attack power, crit, hit, haste, expertise, armor, defense, dodge, parry and block, and the time the addon took each snapshot.</li>
+      <li><b>Counters</b> per snapshot: combat seconds, rage gained and spent, swing outcomes, hits taken and energizes, and swing outcomes by mob level.</li>
+      <li><b>Sums of your clean samples</b> (the buckets): the numbers the fit is worked out from. They hold no single fight or event.</li>
+      <li><b>The dual wield check</b>: how many single swings fit the matched hand.</li>
+    </ul>
+    <p>With it the intake stores when it was received, how many times it was sent and its size. It does not store your IP address, browser, location, cookies or anything about your device.</p>
+  </section>
+
+  <section>
+    <h2>Rate limiting</h2>
+    <p>To stop floods, each connection may submit a limited number of times an hour. For this the intake keeps a hash of your IP address, made with a secret salt so it cannot be turned back into the address, together with a count for the current hour. Those rows are deleted once the hour has passed, so none is older than two hours.</p>
+  </section>
+
+  <section>
+    <h2>What is published</h2>
+    <p>The <a href="index.html">report page</a> shows figures pooled from everyone: the fitted ratios overall, by class, by level band, by weapon speed band, by setup (one weapon, dual wield, bear form) and by week, rage per combat minute and swing outcome rates. Figures are also pooled by the week each snapshot was taken, so a server change shows as a step between weeks. It also draws one line per player, ordered by ratio (the intake's public summary lists the same lines with class and sample count, numbered by sample count, with no name or install ID), and offers the pooled sums of each group for download. Install IDs, realms, exact snapshot times and single snapshots are never published.</p>
+  </section>
+
+  <section>
+    <h2>Where it runs, and for how long</h2>
+    <ul>
+      <li>The intake is a Cloudflare Worker with a Cloudflare D1 database. Cloudflare handles the connection on its network, as it does for any site it serves; see <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>. The intake's own request logs (Workers Logs) are turned off.</li>
+      <li>Your data is kept while RageCheck runs, so the community figures keep growing. A newer export with the same data replaces your older one. If you clear the addon's data with <code>/ragecheck reset</code> and submit again, both sets are kept, as they hold different fights.</li>
+      <li>If the project ends, the database is deleted.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Having your data deleted</h2>
+    <ol>
+      <li>Find your install ID. In game, type <code>/ragecheck export</code>: it is the code after <code>"id":"</code> near the start, 16 characters of 0-9 and a-f. It is also shown after you submit.</li>
+      <li>Open an issue at <a href="https://github.com/jfoxyyc/ragecheck/issues/new?title=Delete%20my%20RageCheck%20data">github.com/jfoxyyc/ragecheck/issues</a> with the title <b>Delete my RageCheck data</b> and the install ID in the text. Paste only the install ID, not the whole export. The install ID on its own says nothing about you.</li>
+      <li>Everything stored for that install ID is deleted, every data set, usually within a week and always within 30 days. The issue is closed when it is done, and the community figures are recomputed without it.</li>
+    </ol>
+    <p>To stop sharing, just do not press Submit again. The addon keeps working on its own, and the report page works without submitting.</p>
+  </section>
+
+  <p class="muted">Last updated 7 December 2026.</p>
+</main>
+</body>
+</html>

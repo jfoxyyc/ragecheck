@@ -206,9 +206,127 @@
     return t;
   }
 
+  // ---------------------------------------------------------------------------------
+  // Intake rules: what the community intake (worker/) accepts on top of validate(). They
+  // bound what gets stored. The page runs them before Submit, so a player sees the same
+  // message the intake would send back. Call only on data that passed validate().
+
+  var ID_RE = /^[0-9a-f]{16}$/;
+  var SNAP_NUMS = ["lvl", "am", "er", "mh", "oh", "spdMH", "spdOH", "dw", "w2", "skill", "ap", "crit",
+    "hit", "haste", "exp", "armor", "def", "dodge", "parry", "block", "t"];
+  var SNAP_TEXTS = ["race", "loc", "form", "spdSrc"];
+  var LIMITS = { snaps: 1000, buckets: 5000, text: 32 };
+
+  function intakeProblems(d) {
+    var e = [];
+    if (!ID_RE.test(d.id)) e.push("The install ID (id) should be 16 characters of 0-9 and a-f, as the addon writes it.");
+    if (d.v.length > 16) e.push("The addon version (v) is too long.");
+    if (d.realm !== undefined && d.realm.length > 64) e.push("The realm name is too long.");
+    if (d.snaps.length === 0) e.push("The export has no snapshots yet. Play a while with the addon on, then export again.");
+    if (d.snaps.length > LIMITS.snaps) e.push("The export has " + d.snaps.length + " snapshots; the limit is " + LIMITS.snaps + ".");
+    if (d.buckets.length > LIMITS.buckets) e.push("The export has " + d.buckets.length + " buckets; the limit is " + LIMITS.buckets + ".");
+    d.snaps.forEach(function (s, i) {
+      if (!isObj(s)) return;
+      var name = "Snapshot " + (i + 1);
+      SNAP_NUMS.forEach(function (k) {
+        if (s[k] !== undefined && !isNum(s[k])) e.push(name + ": " + k + " must be a number.");
+      });
+      SNAP_TEXTS.forEach(function (k) {
+        if (s[k] !== undefined && !(typeof s[k] === "string" && s[k].length <= LIMITS.text)) e.push(name + ": " + k + " must be short text.");
+      });
+      if (s.trees !== undefined && !(Array.isArray(s.trees) && s.trees.length <= 5 && s.trees.every(isNum))) e.push(name + ": trees must be a short list of numbers.");
+    });
+    d.buckets.forEach(function (b, i) {
+      if (isObj(b) && typeof b.inst === "string" && b.inst.length > LIMITS.text) e.push("Bucket " + (i + 1) + ": the instance type is too long.");
+    });
+    d.outcomes.forEach(function (o, i) {
+      if (!isObj(o)) return;
+      Object.keys(o).forEach(function (k) {
+        var name = "Outcome set " + (i + 1) + ", level difference " + k;
+        if (!/^-?\d{1,3}$/.test(k)) { e.push(name + ": the key must be a whole number."); return; }
+        if (!isObj(o[k])) { e.push(name + " is not an object."); return; }
+        SWING_KEYS.forEach(function (sk) {
+          if (o[k][sk] !== undefined && !(isNum(o[k][sk]) && o[k][sk] >= 0)) e.push(name + ": " + sk + " must be a number of zero or more.");
+        });
+      });
+    });
+    if (d.hands !== undefined && ((d.hands.agree || 0) < 0 || (d.hands.disagree || 0) < 0)) e.push("The hands check has a negative count.");
+    return e;
+  }
+
+  // Which run of the addon's data an export belongs to. /ragecheck reset clears every
+  // snapshot, so the first snapshot's creation time (and level) changes; within one run
+  // snapshots are only ever added, so the first one stays. See worker/README.md.
+  function generationKey(d) {
+    var s = d.snaps[0];
+    return s ? String(s.t === undefined ? "" : s.t) + ":" + String(s.lvl) : "none";
+  }
+
+  function cleanTotal(buckets) {
+    var n = 0;
+    buckets.forEach(function (b) { n += b.n; });
+    return n;
+  }
+
+  // Groups for the community figures (one forest chart each). Shared so the intake builds
+  // them and the page can mark the player's own rows. Keys are stable; labels are shown.
+  var GROUPS = {
+    level: [["1-9", "1 to 9"], ["10-19", "10 to 19"], ["20-29", "20 to 29"], ["30-39", "30 to 39"], ["40-49", "40 to 49"],
+      ["50-59", "50 to 59"], ["60-69", "60 to 69"], ["70+", "70 and over"]],
+    speed: [["lt2.0", "under 2.0 s"], ["2.0-2.5", "2.0 to 2.5 s"], ["2.6-3.0", "2.6 to 3.0 s"], ["3.1-3.5", "3.1 to 3.5 s"],
+      ["gt3.5", "over 3.5 s"], ["offhand", "off hand"]],
+    setup: [["oneweapon", "One weapon"], ["dualwield", "Dual wield"], ["bear", "Bear form"]]
+  };
+
+  function levelBand(lvl) {
+    if (!isNum(lvl) || lvl < 1) return "unknown";
+    var b = Math.floor(lvl / 10);
+    return b >= 7 ? "70+" : GROUPS.level[b][0];
+  }
+
+  // The speed the server uses for the main hand's speed part: the weapon's base speed, or
+  // the form's 2.5 s attack time in bear form (SPEC section 2). Dual wield samples mix both
+  // hands' speeds, so they form one "offhand" row instead of a main hand band.
+  function speedBand(snap) {
+    if (!snap) return "unknown";
+    if (snap.dw && snap.form !== "bear") return "offhand";
+    var spd = snap.form === "bear" ? 2.5 : snap.spdMH;
+    if (!isNum(spd) || spd <= 0) return "unknown";
+    if (spd < 1.995) return "lt2.0";
+    if (spd < 2.555) return "2.0-2.5";
+    if (spd < 3.055) return "2.6-3.0";
+    if (spd < 3.555) return "3.1-3.5";
+    return "gt3.5";
+  }
+
+  function setupOf(snap) {
+    if (!snap) return "unknown";
+    if (snap.form === "bear") return "bear";
+    return snap.dw ? "dualwield" : "oneweapon";
+  }
+
+  // The Monday (UTC) of the week a snapshot was taken, as YYYY-MM-DD. Samples belong to the
+  // snapshot that was current, and a new one starts with every level or gear change, so
+  // this is close to the week the fights happened.
+  function weekOf(t) {
+    if (!isNum(t) || t <= 0) return "unknown";
+    var day = Math.floor(t / 86400);
+    var monday = day - ((day + 3) % 7);   // 1 January 1970 was a Thursday
+    return new Date(monday * 86400000).toISOString().slice(0, 10);
+  }
+
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function weekLabel(key) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+    return m ? Number(m[3]) + " " + MONTHS[Number(m[2]) - 1] + " " + m[1] : "time unknown";
+  }
+
   var api = {
     decode: decode, validate: validate, olsStats: olsStats, sumBuckets: sumBuckets,
-    fits: fits, rates: rates, totalCounters: totalCounters, SWING_KEYS: SWING_KEYS
+    fits: fits, rates: rates, totalCounters: totalCounters, SWING_KEYS: SWING_KEYS,
+    COUNTER_KEYS: COUNTER_KEYS, MAX_CHARS: MAX_CHARS,
+    intakeProblems: intakeProblems, generationKey: generationKey, cleanTotal: cleanTotal,
+    GROUPS: GROUPS, levelBand: levelBand, speedBand: speedBand, setupOf: setupOf, weekOf: weekOf, weekLabel: weekLabel
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.RageCheck = api;

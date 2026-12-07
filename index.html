@@ -18,6 +18,14 @@
   header h1 { margin: 0; font-size: 28px; letter-spacing: 0.01em; }
   header h1 span { color: var(--accent); }
   header p { margin: 6px 0 0; color: var(--muted); }
+  nav.jump { display: flex; flex-wrap: wrap; gap: 4px 0; margin-top: 12px; font-size: 15px; }
+  nav.jump a { color: var(--tbc); text-decoration: none; padding: 4px 0; }
+  nav.jump a:hover { text-decoration: underline; }
+  nav.jump a + a::before { content: "\00b7"; color: var(--muted); padding: 0 10px; display: inline-block; }
+  @media (max-width: 560px) { nav.jump { gap: 4px 18px; } nav.jump a + a::before { display: none; } }
+  header p.headline { margin-top: 10px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 15px; }
+  .headline b { font-variant-numeric: tabular-nums; }
+  .headline a { color: var(--tbc); }
   h2 { font-size: 19px; margin: 0 0 12px; }
   h3 { font-size: 15px; margin: 0 0 6px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
   section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-top: 20px; }
@@ -77,6 +85,41 @@
   .placeholder { border: 1px dashed var(--line); border-radius: 8px; padding: 14px; color: var(--muted); }
   footer { margin-top: 28px; color: var(--muted); font-size: 14px; }
   code { font-family: var(--mono); font-size: 0.92em; background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
+  .okbox { margin-top: 12px; border: 1px solid var(--good); background: rgba(95, 191, 127, 0.1); border-radius: 8px; padding: 10px 14px; }
+  .sendbox { margin-top: 14px; border: 1px solid var(--line); background: var(--panel-2); border-radius: 8px; padding: 14px; }
+  .sendbox textarea { min-height: 110px; margin-top: 8px; }
+  tr.you td { background: rgba(240, 163, 94, 0.12); }
+  tr.group td { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; padding-top: 14px; }
+  .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: rgba(240, 163, 94, 0.25); color: var(--accent-2); font-size: 12px; font-weight: 600; }
+  a { color: var(--tbc); }
+  .fcard { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-top: 14px; }
+  .forests { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 14px; margin-top: 14px; }
+  .forests .fcard { margin-top: 0; }
+  .frow { display: grid; grid-template-columns: 132px minmax(0, 1fr) 104px; gap: 10px; align-items: center; font-size: 14px; font-variant-numeric: tabular-nums; min-height: 26px; }
+  .frow.wide { grid-template-columns: 132px minmax(0, 1fr) 190px; }
+  .frow.mine { background: rgba(240, 163, 94, 0.08); border-radius: 6px; }
+  .frow .tag { font-size: 11px; margin-left: 5px; padding: 0 5px; }
+  .frow .fval { text-align: right; white-space: nowrap; }
+  .frow.you > span:first-child { color: var(--tbc); font-weight: 600; }
+  .fbar { position: relative; height: 22px; }
+  .fbar .axis { position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: var(--line); }
+  .fbar .tbc, .pchart .tbc { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--tbc); }
+  .fbar .ci { position: absolute; top: 6px; height: 10px; border-radius: 5px; background: rgba(240, 163, 94, 0.45); }
+  .fbar .dot { position: absolute; top: 5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--accent-2); }
+  .fbar .ci.you { background: rgba(143, 179, 255, 0.4); } .fbar .dot.you { background: #fff; border: 2px solid var(--tbc); }
+  .faxis { font-size: 12px; color: var(--muted); min-height: 18px; }
+  .fbar.ticks { height: 18px; }
+  .fbar.ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  .fbar.ticks span:first-child { transform: none; } .fbar.ticks span:last-child { transform: translateX(-100%); }
+  .fbar.ticks .t, .paxis .t { color: var(--tbc); }
+  .pchart { position: relative; border-bottom: 1px solid var(--line); }
+  .pline { position: absolute; height: 2px; background: rgba(240, 163, 94, 0.55); }
+  .pdot { position: absolute; width: 6px; height: 6px; margin: -2px 0 0 -3px; border-radius: 50%; background: var(--accent-2); }
+  .pline.you { background: var(--tbc); height: 3px; } .pdot.you { background: #fff; width: 8px; height: 8px; margin: -3px 0 0 -4px; }
+  .paxis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  #proof a.button { background: var(--bg); border: 1px solid var(--line); color: var(--text); font-weight: 600; }
+  #proof a.button:hover { border-color: var(--accent-2); }
+  @media (max-width: 560px) { .frow, .frow.wide { grid-template-columns: 96px minmax(0, 1fr) 96px; font-size: 13px; } .forests { grid-template-columns: 1fr; } }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -85,6 +128,8 @@
   <header>
     <h1>Rage<span>Check</span> report</h1>
     <p>Paste your export to see how your server pays rage compared with the TBC 2.4.3 formula. 1.00 means the server matches TBC.</p>
+    <nav class="jump" aria-label="Sections"><a href="#get">Get the addon</a><a href="#paste">Check your export</a><a href="#community">Community figures</a></nav>
+    <p class="headline" id="communityLine" hidden></p>
   </header>
 
   <section id="get">
@@ -169,7 +214,7 @@ taken rage  = 2.5 &times; damage taken / c</pre>
 
   <section id="paste">
     <h2>Your export</h2>
-    <p class="muted small">In game, type <code>/ragecheck export</code>. The text is already selected: press Ctrl+C, then paste it here with Ctrl+V. Everything is worked out in your browser; nothing is sent anywhere.</p>
+    <p class="muted small">In game, type <code>/ragecheck export</code>. The text is already selected: press Ctrl+C, then paste it here with Ctrl+V. Everything is worked out in your browser; nothing is sent anywhere unless you press Submit below.</p>
     <textarea id="input" spellcheck="false" autocomplete="off" placeholder='RC1{"v":"0.2.0","id":"...","class":"WARRIOR",...}' aria-label="RageCheck export text"></textarea>
     <div class="row">
       <button id="read" class="primary" type="button">Show my result</button>
@@ -200,22 +245,44 @@ taken rage  = 2.5 &times; damage taken / c</pre>
       <p id="handNote" class="note" hidden></p>
     </section>
 
-    <section>
-      <h2>Community figures</h2>
-      <div class="placeholder">Rage per combat minute, avoidance and the pooled result from everyone who submits will show here, next to yours, once submissions open.</div>
-    </section>
-
-    <section>
+    <section id="share">
       <h2>Share your data</h2>
       <div class="row" style="margin-top:0">
-        <button id="submit" type="button" disabled title="Submissions open later">Submit</button>
-        <span class="muted small">Submitting is not open yet. When it is, this button sends exactly the text above: no account, no sign-in, no character names.</span>
+        <button id="submit" type="button" disabled>Submit</button>
+        <span id="submitNote" class="muted small">Submitting is not open yet. When it is, this button sends exactly the text above: no account, no sign-in, no character names.</span>
       </div>
+      <div id="sendBox" class="sendbox" hidden>
+        <b>This is exactly what will be sent</b> <span id="sendWhere" class="muted small"></span>
+        <textarea id="sendPreview" readonly spellcheck="false" aria-label="The exact text that will be sent"></textarea>
+        <p class="small muted" style="margin:8px 0 0">Nothing else is sent: no account, no character names. Your connection's IP address is used only to limit how often anyone can submit, and is kept only as a salted hash for at most two hours. <a href="privacy.html">What is stored and how to delete it</a>.</p>
+        <div class="row">
+          <button id="sendNow" class="primary" type="button">Send it</button>
+          <button id="sendCancel" type="button">Cancel</button>
+        </div>
+      </div>
+      <div id="submitResult" role="status" hidden></div>
     </section>
   </div>
 
+  <section id="community">
+    <h2>Community figures</h2>
+    <div id="communityBody"><div class="placeholder">Rage per combat minute, avoidance and the pooled result from everyone who submits will show here, next to yours, once submissions open.</div></div>
+    <div class="fcard" id="proof">
+      <h3>How we know the method works</h3>
+      <p class="small muted" style="margin:0 0 6px">The addon runs against a simulated TrinityCore server with known settings and must find them from the client side alone. Real results, seed 7:</p>
+      <div class="table-wrap"><table><thead><tr><th class="l">Server set to</th><th>RageCheck found</th></tr></thead><tbody id="proofRows"></tbody></table></div>
+      <p class="small muted" style="margin:8px 0 0">Assumed, not measured: bear form attack time 2.5 s, Anger Management at its average rate. Rage pinned at 100 gives few samples.</p>
+      <div class="row">
+        <a id="sumsJson" class="button" download="ragecheck-pooled-sums.json" href="#" hidden>Download pooled sums (JSON)</a>
+        <a id="sumsCsv" class="button" download="ragecheck-pooled-sums.csv" href="#" hidden>CSV</a>
+        <a class="button" href="rc.js">The maths (rc.js)</a>
+        <a class="button" href="https://github.com/jfoxyyc/ragecheck/releases/latest">The addon</a>
+      </div>
+    </div>
+  </section>
+
   <footer>
-    RageCheck measures what a 3.3.5a server pays for dealing and taking damage. The export holds your level, gear speeds, stats and sums of your clean samples; it has no character names, and the realm only if you turned it on.
+    RageCheck measures what a 3.3.5a server pays for dealing and taking damage. The export holds your level, gear speeds, stats and sums of your clean samples; it has no character names, and the realm only if you turned it on. <a href="privacy.html">Privacy: what a submission stores</a>.
   </footer>
 </main>
 
@@ -225,6 +292,13 @@ taken rage  = 2.5 &times; damage taken / c</pre>
 (function () {
   "use strict";
   var RC = window.RageCheck;
+
+  // The community intake (worker/). Set to "" to turn Submit and the community figures off.
+  // For local testing, ?intake=http://127.0.0.1:PORT points the
+  // page at a local worker (only localhost addresses are accepted there).
+  var INTAKE_URL = "https://ragecheck-intake.ragecheck-intake.workers.dev";
+  var override = new URLSearchParams(location.search).get("intake");
+  if (override && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(override)) INTAKE_URL = override.replace(/\/$/, "");
   var $ = function (id) { return document.getElementById(id); };
 
   function esc(v) {
@@ -386,24 +460,353 @@ taken rage  = 2.5 &times; damage taken / c</pre>
     $("results").hidden = true;
   }
 
+  // ---------------------------------------------------------------------------------
+  // The player's export as last read: the exact text Submit sends, and its data.
+  var current = null;
+  var examples = window.RC_EXAMPLES || [];
+
   function read() {
-    var res = RC.decode($("input").value);
-    if (res.errors) { showErrors(res.errors); return; }
+    var text = $("input").value.trim();
+    var res = RC.decode(text);
+    current = null;
+    hideSend();
+    if (res.errors) { showErrors(res.errors); updateShare(); renderCommunity(); return; }
     $("errors").hidden = true;
     try {
       render(res.data);
+      current = { text: text, data: res.data, example: examples.some(function (ex) { return ex.text.trim() === text; }) };
     } catch (err) {
       showErrors(["The export decoded but could not be shown: " + err.message]);
     }
+    $("submitResult").hidden = true;
+    updateShare();
+    renderCommunity();
   }
 
   $("read").addEventListener("click", read);
   $("clear").addEventListener("click", function () {
     $("input").value = ""; $("errors").hidden = true; $("results").hidden = true; $("example").value = ""; $("input").focus();
+    current = null; hideSend(); updateShare(); renderCommunity();
   });
+
+  // ---------------------------------------------------------------------------------
+  // Submit: show exactly what is sent, then POST it, then show what the intake said.
+
+  function updateShare() {
+    var btn = $("submit"), note = $("submitNote");
+    btn.disabled = true;
+    if (!INTAKE_URL) {
+      note.textContent = "Submitting is not open yet. When it is, this button sends exactly the text above: no account, no sign-in, no character names.";
+    } else if (!current) {
+      note.textContent = "Read an export first.";
+    } else if (current.example) {
+      note.textContent = "This is an example from the simulated server, so it cannot be submitted. Paste your own export to share it.";
+    } else {
+      var problems = RC.intakeProblems(current.data);
+      if (problems.length) {
+        note.textContent = "This export cannot be submitted: " + problems.join(" ");
+      } else {
+        btn.disabled = false;
+        note.textContent = "Adds your data to the community figures below. You will see exactly what is sent before it goes. No account, no sign-in, no character names.";
+      }
+    }
+  }
+
+  function hideSend() { $("sendBox").hidden = true; }
+
+  $("submit").addEventListener("click", function () {
+    if (!current) return;
+    $("sendPreview").value = current.text;
+    $("sendWhere").textContent = "(" + (new Blob([current.text]).size / 1024).toFixed(1) + " KB, to " + INTAKE_URL + "/submit)";
+    $("sendBox").hidden = false;
+    $("submitResult").hidden = true;
+    $("sendNow").disabled = false;
+    $("sendNow").focus();
+  });
+  $("sendCancel").addEventListener("click", hideSend);
+
+  function showSubmitResult(ok, message, problems) {
+    var box = $("submitResult");
+    box.className = ok ? "okbox" : "errors";
+    box.innerHTML = "<b>" + esc(message) + "</b>" + (problems && problems.length ? "<ul>" + problems.map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ul>" : "");
+    box.hidden = false;
+  }
+
+  function fetchWithTimeout(url, opts, ms) {
+    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, ms) : null;
+    if (ctl) opts.signal = ctl.signal;
+    return fetch(url, opts).finally(function () { if (timer) clearTimeout(timer); });
+  }
+
+  $("sendNow").addEventListener("click", function () {
+    if (!current) return;
+    var text = $("sendPreview").value;   // what was shown is what is sent
+    $("sendNow").disabled = true;
+    fetchWithTimeout(INTAKE_URL + "/submit", { method: "POST", headers: { "Content-Type": "text/plain" }, body: text }, 20000)
+      .then(function (r) {
+        return r.json().catch(function () { return { ok: false, message: "The intake answered with something unexpected (HTTP " + r.status + ")." }; });
+      })
+      .then(function (res) {
+        hideSend();
+        var msg = res.message || (res.ok ? "Stored." : "Not stored.");
+        if (res.ok && res.install) msg += " Your install ID is " + res.install + ". Keep it if you ever want your data deleted (see the privacy page).";
+        showSubmitResult(!!res.ok, msg, res.problems);
+        if (res.ok) loadCommunity(true);
+      })
+      .catch(function () {
+        $("sendNow").disabled = false;
+        showSubmitResult(false, "Could not reach the RageCheck intake, so nothing was sent. Your result above is unaffected. Try again later.");
+      });
+  });
+
+  // ---------------------------------------------------------------------------------
+  // Community figures from GET /summary, with the player's own beside them. The page never
+  // needs them: if the intake cannot be reached, everything above still works.
+
+  var community = { state: INTAKE_URL ? "loading" : "off", data: null, reason: "" };
+
+  // fresh: skip the browser's cached copy (right after a submission, which changed it)
+  function loadCommunity(fresh) {
+    if (!INTAKE_URL) return;
+    community.state = "loading";
+    renderCommunity();
+    fetchWithTimeout(INTAKE_URL + "/summary", { method: "GET", cache: fresh ? "reload" : "default" }, 10000)
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (s) { community = { state: "ok", data: s }; renderCommunity(); })
+      .catch(function (err) { community = { state: "failed", reason: err && err.name === "AbortError" ? "it took too long" : "it could not be reached" }; renderCommunity(); });
+  }
+
+  // --- charts: each row is a dealing ratio as a dot with a two standard error bar, against
+  // the TBC line at 1.00 (Proposal B on the design canvas).
+
+  // A shared scale for a set of rows: at least 0.90 to 1.10, widened in steps of 0.05 to
+  // hold every bar.
+  function range(rows, lo0, hi0) {
+    var lo = lo0, hi = hi0;
+    rows.forEach(function (r) {
+      if (r.ratio === undefined) return;
+      lo = Math.min(lo, r.ratio - 2 * r.se);
+      hi = Math.max(hi, r.ratio + 2 * r.se);
+    });
+    return { lo: Math.floor(lo * 20 - 1e-9) / 20, hi: Math.ceil(hi * 20 + 1e-9) / 20 };
+  }
+  function at(v, rg) { return (100 * (Math.max(rg.lo, Math.min(rg.hi, v)) - rg.lo) / (rg.hi - rg.lo)).toFixed(2) + "%"; }
+  function ratioText(r) { return r.ratio === undefined ? "-" : fx(r.ratio, 3); }
+  function bar(r, rg, cls) {
+    var h = "<div class='fbar'><div class='axis'></div><div class='tbc' style='left:" + at(1, rg) + "'></div>";
+    if (r.ratio !== undefined) {
+      var lo = at(r.ratio - 2 * r.se, rg), hi = at(r.ratio + 2 * r.se, rg);
+      h += "<div class='ci" + (cls ? " " + cls : "") + "' style='left:" + lo + ";width:calc(" + hi + " - " + lo + ")'></div>" +
+        "<div class='dot" + (cls ? " " + cls : "") + "' style='left:" + at(r.ratio, rg) + "'></div>";
+    }
+    return h + "</div>";
+  }
+  function compact(n) { return n >= 10000 ? Math.round(n / 1000) + "k" : n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n); }
+  // wide: the Everyone card, with room to print the margin; elsewhere the bar shows it
+  function frow(r, rg, mine, cls, wide) {
+    var margin = r.ratio === undefined ? "" : fx(2 * r.se, 3);
+    return "<div class='frow" + (wide ? " wide" : "") + (mine ? " mine" : "") + (cls ? " " + cls : "") + "' title='" + esc(r.label) + ": " + ratioText(r) +
+      (margin ? " plus or minus " + margin : "") + ", " + r.n + " clean samples" + (r.players !== undefined ? ", " + r.players + " player" + (r.players === 1 ? "" : "s") : "") + "'>" +
+      "<span>" + esc(r.label) + (mine ? "<span class='tag'>yours</span>" : "") + "</span>" + bar(r, rg, cls) +
+      "<span class='fval'><b>" + ratioText(r) + "</b>" + (wide && margin ? " <span class='muted'>&plusmn; " + margin + "</span>" : "") + " <span class='muted'>n " + compact(r.n) + "</span></span></div>";
+  }
+  function faxis(rg, wide) {
+    return "<div class='frow faxis" + (wide ? " wide" : "") + "'><span></span><div class='fbar ticks'><span style='left:0'>" + fx(rg.lo, 2) + "</span><span class='t' style='left:" + at(1, rg) + "'>1.00 TBC</span>" +
+      "<span style='left:100%'>" + fx(rg.hi, 2) + "</span></div><span></span></div>";
+  }
+
+  var FORESTS = [
+    { key: "level", title: "By level band", note: "A changed conversion c (the level part of the formula) shows as a drift from low to high levels." },
+    { key: "speed", title: "By main hand speed", note: "A changed speed part shows as a drift with weapon speed. Dual wield samples mix both hands, so they are one off hand row." },
+    { key: "setup", title: "By class and setup", note: "Bear form agrees with the rest only if the 2.5 s form attack time is right." },
+    { key: "week", title: "Over time (week starting)", note: "A server patch shows as a step between weeks. Each week is pooled on its own, by when the addon took the snapshot." }
+  ];
+
+  // The player's own rows: those of every snapshot that has clean samples.
+  function ownKeys(d) {
+    var k = { level: {}, speed: {}, setup: {}, week: {} };
+    d.buckets.forEach(function (b) {
+      if (!b.n) return;
+      var s = d.snaps[b.snap - 1];
+      k.level[RC.levelBand(s.lvl)] = true;
+      k.speed[RC.speedBand(s)] = true;
+      k.setup[RC.setupOf(s)] = true;
+      k.week[RC.weekOf(s.t)] = true;
+    });
+    return k;
+  }
+
+  function youRow(d) {
+    var f = RC.fits(d.buckets);
+    var r = { key: "you", label: "You", n: f.stats.n };
+    if (f.dealt !== undefined) { r.ratio = f.dealt; r.se = f.dealtSe; }
+    if (f.taken !== undefined) { r.taken = f.taken; r.takenSe = f.takenSe; }
+    return r;
+  }
+
+  function rageRow(label, r, cls) {
+    return "<tr class='" + (cls || "") + "'><td class='l'>" + label + "</td><td>" + fx(r.minutes, 0) + "</td><td>" + fx(r.gainedPerMin, 1) +
+      "</td><td>" + fx(r.spentPerMin, 1) + "</td><td>" + fx(r.takenPerMin, 1) + "</td><td>" + pct(r.miss) + "</td><td>" + pct(r.dodge) +
+      "</td><td>" + pct(r.parry) + "</td><td>" + pct(r.glance) + "</td><td>" + pct(r.crit) + "</td></tr>";
+  }
+
+  // Pooled sums for download: every group row with its fit and its sufficient statistics.
+  var SUM_COLS = ["n", "aa", "ab", "atk", "bb", "btk", "tktk", "ya", "yb", "ytk", "yy"];
+  var FIT_COLS = ["ratio", "se", "taken", "takenSe", "k1", "k1Se", "k2", "k2Se"];
+  var downloadUrls = [];
+  function downloads(s) {
+    downloadUrls.forEach(function (u) { URL.revokeObjectURL(u); });
+    var rows = [{ group: "all", row: s.overall }];
+    FORESTS.forEach(function (g) { (s.groups[g.key] || []).forEach(function (r) { rows.push({ group: g.key, row: r }); }); });
+    var flat = rows.map(function (x) {
+      var o = { group: x.group, key: x.row.key, label: x.row.label, players: x.row.players };
+      FIT_COLS.forEach(function (k) { o[k] = x.row[k] === undefined ? null : x.row[k]; });
+      SUM_COLS.forEach(function (k) { o["sum_" + k] = x.row.sums ? x.row.sums[k] : null; });
+      return o;
+    });
+    var cols = Object.keys(flat[0]);
+    var csv = cols.join(",") + "\n" + flat.map(function (o) {
+      return cols.map(function (c) { var v = o[c]; return v === null || v === undefined ? "" : typeof v === "string" ? '"' + v.replace(/"/g, '""') + '"' : String(v); }).join(",");
+    }).join("\n") + "\n";
+    var json = JSON.stringify({ generatedAt: s.generatedAt, note: "Pooled RageCheck sums: xx order aa, ab, atk, bb, btk, tktk; xy order a, b, tk (docs/SPEC.md section 4). fits() in rc.js turns them into the ratios.", rows: flat }, null, 1);
+    downloadUrls = [URL.createObjectURL(new Blob([json], { type: "application/json" })), URL.createObjectURL(new Blob([csv], { type: "text/csv" }))];
+    return downloadUrls;
+  }
+
+  function renderProof() {
+    var proof = window.RC_PROOF || [];
+    $("proofRows").innerHTML = proof.map(function (p) { return "<tr><td class='l'>" + esc(p.set) + "</td><td>" + esc(p.found) + "</td></tr>"; }).join("");
+  }
+
+  // One line under the header, so the community figures are reachable without an export.
+  function renderHeadline() {
+    var line = $("communityLine"), st = community.state, s = community.data;
+    line.hidden = st === "off";
+    if (st === "loading") line.innerHTML = "<span class='muted'>Loading community figures...</span>";
+    else if (st === "failed") line.innerHTML = "<span class='muted'>Community figures could not be loaded right now.</span>";
+    else if (st === "ok" && !s.playerCount) line.innerHTML = "No community figures yet: no one has submitted. <a href='#paste'>Check your export</a> and be the first.";
+    else if (st === "ok") {
+      var parts = [];
+      if (s.overall.ratio !== undefined) parts.push("dealing <b>" + fx(s.overall.ratio, 2) + "&times;</b>");
+      if (s.overall.taken !== undefined) parts.push("taking <b>" + fx(s.overall.taken, 2) + "&times;</b>");
+      line.innerHTML = "<b>" + s.playerCount + "</b> player" + (s.playerCount === 1 ? "" : "s") + " so far" +
+        (parts.length ? ": " + parts.join(", ") + " TBC" : ", not enough clean samples for a pooled result yet") +
+        ". <a href='#community'>See community figures</a>";
+    }
+  }
+
+  // A shared link to #community: the section fills in after the fetch, so scroll to it again
+  // once, unless the reader has moved on.
+  var deepLink = location.hash === "#community";
+  function settleDeepLink() {
+    if (!deepLink || community.state === "loading") return;
+    deepLink = false;
+    if (location.hash === "#community") $("community").scrollIntoView();
+  }
+  window.addEventListener("wheel", function () { deepLink = false; }, { once: true, passive: true });
+  window.addEventListener("keydown", function () { deepLink = false; }, { once: true });
+
+  function renderCommunity() {
+    renderHeadline();
+    var body = $("communityBody");
+    $("sumsJson").hidden = $("sumsCsv").hidden = !(community.state === "ok" && community.data.playerCount);
+    if (community.state === "off") return;   // the placeholder stays
+    if (community.state === "loading") { body.innerHTML = "<p class='muted'>Loading community figures...</p>"; return; }
+    if (community.state === "failed") {
+      body.innerHTML = "<div class='placeholder'>Community figures could not be loaded right now (" + esc(community.reason) +
+        "). Your own result above is worked out in your browser and does not need them.</div>";
+      settleDeepLink();
+      return;
+    }
+    var s = community.data;
+    if (!s.playerCount) {
+      body.innerHTML = "<div class='placeholder'>No one has submitted yet. Be the first: paste your export above and press Submit.</div>";
+      settleDeepLink();
+      return;
+    }
+    var d = current && current.data;
+    var mine = d ? ownKeys(d) : null;
+    var you = d ? youRow(d) : null;
+    var html = "<p class='muted' style='margin-top:0'>Pooled from <b>" + s.playerCount + "</b> player" + (s.playerCount === 1 ? "" : "s") + " and <b>" +
+      s.overall.n + "</b> clean samples, with the addon's own maths on everyone's summed data. One setting such as Rate.Rage.Income moves every row the same way; a changed formula shows up as a drift. " +
+      "Each row is the dealing ratio with its margin (two standard errors); the blue line is TBC. (Updated " + esc(new Date(s.generatedAt * 1000).toLocaleString()) + ")</p>";
+
+    // Everyone, and you beside them
+    var head = [s.overall].concat(you ? [you] : []);
+    var rg = range(head, 0.9, 1.1);
+    html += "<div class='fcard' id='communityHead'><h3>Everyone" + (you ? " and you" : "") + "</h3>" + frow(s.overall, rg, false, "", true) + (you ? frow(you, rg, false, "you", true) : "") + faxis(rg, true);
+    var taking = [];
+    if (s.overall.taken !== undefined) taking.push("everyone " + fx(s.overall.taken, 2) + " &plusmn; " + fx(2 * s.overall.takenSe, 2));
+    if (you && you.taken !== undefined) taking.push("you " + fx(you.taken, 2) + " &plusmn; " + fx(2 * you.takenSe, 2));
+    if (taking.length) html += "<p class='small' style='margin:6px 0 0'>Taking damage, against TBC's coefficient of 2.5: " + taking.join("; ") + ".</p>";
+    if (s.overall.k1 !== undefined) html += "<p class='small muted' style='margin:4px 0 0'>Split of the dealt formula, everyone: damage part " + fx(s.overall.k1, 2) + " &plusmn; " + fx(2 * s.overall.k1Se, 2) +
+      ", speed part " + fx(s.overall.k2, 2) + " &plusmn; " + fx(2 * s.overall.k2Se, 2) + ".</p>";
+    html += "</div>";
+
+    // the four forests
+    html += "<div class='forests'>";
+    FORESTS.forEach(function (g) {
+      var rows = s.groups[g.key] || [];
+      if (!rows.length) return;
+      var r = range(rows, 0.9, 1.1);
+      html += "<div class='fcard' id='forest-" + g.key + "'><h3>" + g.title + "</h3>";
+      rows.forEach(function (row) { html += frow(row, r, mine && mine[g.key][row.key]); });
+      html += faxis(r) + "<p class='small muted' style='margin:6px 0 0'>" + g.note + "</p></div>";
+    });
+    html += "</div>";
+
+    // player by player
+    var players = s.players.filter(function (p) { return p.ratio !== undefined; }).slice(0, 300);
+    var lines = players.map(function (p) { return { ratio: p.ratio, se: p.se }; });
+    if (you && you.ratio !== undefined) lines.push({ ratio: you.ratio, se: you.se, you: true });
+    lines.sort(function (a, b) { return a.ratio - b.ratio; });
+    var prg = range(lines, 0.8, 1.2);
+    var step = lines.length > 60 ? 3 : 5, height = Math.max(40, lines.length * step + 10);
+    var cross = players.filter(function (p) { return p.ratio - 2 * p.se <= 1 && p.ratio + 2 * p.se >= 1; }).length;
+    html += "<div class='fcard' id='communityPlayers'><h3>Player by player</h3><p class='small muted' style='margin:0 0 8px'>Each line is one player's dealing ratio with its margin, sorted. " +
+      "If the server pays everyone the same, about 19 in 20 margins cross the TBC line. A few players far off point at setups the addon misreads, or junk submissions." + (you && you.ratio !== undefined ? " Your line is blue." : "") + "</p>" +
+      "<div class='pchart' style='height:" + height + "px'><div class='tbc' style='left:" + at(1, prg) + "'></div>";
+    lines.forEach(function (l, i) {
+      var top = (6 + i * step) + "px", lo = at(l.ratio - 2 * l.se, prg), hi = at(l.ratio + 2 * l.se, prg);
+      html += "<div class='pline" + (l.you ? " you" : "") + "' style='top:" + top + ";left:" + lo + ";width:calc(" + hi + " - " + lo + ")'></div>" +
+        "<div class='pdot" + (l.you ? " you" : "") + "' style='top:" + top + ";left:" + at(l.ratio, prg) + "'></div>";
+    });
+    html += "</div><div class='paxis'><span>" + fx(prg.lo, 2) + "</span><span class='t'>1.00 TBC</span><span>" + fx(prg.hi, 2) + "</span></div>" +
+      "<p class='small' style='margin:6px 0 0'>" + players.length + (s.players.length > players.length ? " of " + s.players.length : "") + " player" + (players.length === 1 ? "" : "s") + " shown, " +
+      cross + " of " + players.length + " margins cross 1.00. No names or install IDs are shown.</p></div>";
+
+    // rage per minute and swing outcomes
+    html += "<div class='fcard'><h3>Rage per combat minute and swing outcomes</h3><div class='table-wrap'><table id='communityRage'><thead><tr><th class='l'>Who</th><th>Combat min</th>" +
+      "<th>Rage gained / min</th><th>Rage spent / min</th><th>Hits taken / min</th><th>Miss</th><th>Dodge</th><th>Parry</th><th>Glancing</th><th>Crit</th></tr></thead><tbody>";
+    if (d) html += rageRow("You", RC.rates(RC.totalCounters(d.counters)), "you");
+    html += rageRow("Everyone", s.rage.overall);
+    s.rage.byClass.forEach(function (g) { html += rageRow(esc(g.label), g); });
+    html += "</tbody></table></div>";
+    if (s.outcomesByLevelDiff && s.outcomesByLevelDiff.length) {
+      html += "<h3 style='margin-top:14px'>Swing outcomes by mob level</h3><div class='table-wrap'><table id='communityLevels'><thead><tr><th class='l'>Mob level minus yours</th><th>Swings</th>" +
+        "<th>Miss</th><th>Dodge</th><th>Parry</th><th>Glancing</th><th>Crit</th></tr></thead><tbody>";
+      s.outcomesByLevelDiff.forEach(function (o) {
+        html += "<tr><td class='l'>" + (o.levelDiff > 0 ? "+" : "") + esc(o.levelDiff) + "</td><td>" + o.swings + "</td><td>" + pct(o.miss) + "</td><td>" +
+          pct(o.dodge) + "</td><td>" + pct(o.parry) + "</td><td>" + pct(o.glance) + "</td><td>" + pct(o.crit) + "</td></tr>";
+      });
+      html += "</tbody></table></div>";
+    }
+    html += "</div>";
+    body.innerHTML = html;
+
+    var urls = downloads(s);
+    $("sumsJson").href = urls[0];
+    $("sumsCsv").href = urls[1];
+    settleDeepLink();
+  }
+
+  renderProof();
+
+  updateShare();
+  loadCommunity();
   $("input").addEventListener("paste", function () { setTimeout(read, 0); });
 
-  var examples = window.RC_EXAMPLES || [];
   if (examples.length) {
     examples.forEach(function (ex, i) {
       var o = document.createElement("option");

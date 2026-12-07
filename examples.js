@@ -26,3 +26,34 @@ window.RC_EXAMPLES = [
   "text": "RC1{\"buckets\":[{\"inst\":\"none\",\"n\":303,\"snap\":1,\"xx\":[6192.8607110604,8676.8812332308,0,12251.25,0,0],\"xy\":[14862.04157002,20915.675,0],\"yy\":35807.9575},{\"inst\":\"none\",\"n\":59,\"snap\":2,\"xx\":[219.84450688843,262.64398736615,14.853121606201,316,16.673084094394,74.034608361503],\"xy\":[579.32043950135,687.65,481.79376881194],\"yy\":4223.62}],\"class\":\"WARRIOR\",\"counters\":[{\"block\":0,\"combat\":1800.0166666654,\"crit\":52,\"dodge\":25,\"energize\":0,\"gained\":4975,\"glance\":54,\"hit\":374,\"miss\":34,\"other\":0,\"parry\":0,\"spent\":4950,\"taken\":0},{\"block\":0,\"combat\":1800.0166666654,\"crit\":99,\"dodge\":45,\"energize\":0,\"gained\":6021,\"glance\":88,\"hit\":668,\"miss\":43,\"other\":0,\"parry\":0,\"spent\":5925,\"taken\":745}],\"id\":\"007a881d0000c340\",\"outcomes\":[{\"0\":{\"block\":0,\"crit\":52,\"dodge\":25,\"glance\":54,\"hit\":374,\"miss\":34,\"other\":0,\"parry\":0}},{\"0\":{\"block\":0,\"crit\":99,\"dodge\":45,\"glance\":88,\"hit\":668,\"miss\":43,\"other\":0,\"parry\":0}}],\"snaps\":[{\"am\":0,\"ap\":340,\"armor\":1200,\"block\":0,\"crit\":9.37,\"def\":150,\"dodge\":6.1,\"dw\":0,\"er\":0,\"exp\":0,\"haste\":0,\"hit\":0,\"loc\":\"enUS\",\"lvl\":30,\"mh\":1234,\"parry\":5,\"race\":\"Orc\",\"skill\":150,\"spdMH\":3.3,\"spdSrc\":\"tooltip\",\"t\":1765000000,\"trees\":[21,0,0],\"w2\":0},{\"am\":0,\"ap\":340,\"armor\":1200,\"block\":0,\"crit\":9.37,\"def\":150,\"dodge\":6.1,\"dw\":1,\"er\":0,\"exp\":0,\"haste\":0,\"hit\":0,\"loc\":\"enUS\",\"lvl\":30,\"mh\":1234,\"oh\":1235,\"parry\":5,\"race\":\"Orc\",\"skill\":150,\"spdMH\":2.7,\"spdOH\":2.6,\"spdSrc\":\"tooltip\",\"t\":1765000000,\"trees\":[21,0,0],\"w2\":0}],\"v\":\"0.2.0\"}"
  }
 ];
+// What the simulated server was set to and what the addon found (seed 7), for the community section.
+window.RC_PROOF = [
+ {
+  "set": "TBC formula",
+  "found": "dealing 0.999 ± 0.004"
+ },
+ {
+  "set": "Rate.Rage.Income 0.8",
+  "found": "dealing 0.800 ± 0.004"
+ },
+ {
+  "set": "Taken coefficient 15, Anger Management",
+  "found": "taking 6.03 ± 0.50, so a coefficient of 15.1"
+ },
+ {
+  "set": "Speed-only formula",
+  "found": "damage part -0.02, speed part 1.02"
+ },
+ {
+  "set": "Classic-style formula",
+  "found": "damage part 1.97, speed part 0.02"
+ },
+ {
+  "set": "Dual wield, TBC formula",
+  "found": "dealing 0.999 ± 0.004"
+ },
+ {
+  "set": "Bear form druid, TBC formula",
+  "found": "dealing 0.998 ± 0.006"
+ }
+];
