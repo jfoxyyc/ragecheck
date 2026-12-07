@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RageCheck report</title>
+<meta name="description" content="Paste your RageCheck export to see how your server pays rage compared with the TBC formula.">
+<style>
+  :root {
+    --bg: #15171c; --panel: #1e2128; --panel-2: #262a33; --line: #343945;
+    --text: #e8e6e1; --muted: #a3a7b0; --accent: #d9452b; --accent-2: #f0a35e;
+    --good: #5fbf7f; --warn: #e6b450; --bad: #ef6b5b; --tbc: #8fb3ff;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+  header h1 { margin: 0; font-size: 28px; letter-spacing: 0.01em; }
+  header h1 span { color: var(--accent); }
+  header p { margin: 6px 0 0; color: var(--muted); }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  h3 { font-size: 15px; margin: 0 0 6px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-top: 20px; }
+  textarea { width: 100%; min-height: 140px; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 13px/1.45 var(--mono); }
+  textarea:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+  button, select { font: inherit; font-size: 15px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); padding: 7px 14px; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; }
+  .errors { margin-top: 12px; border: 1px solid var(--bad); background: rgba(239, 107, 91, 0.1); border-radius: 8px; padding: 10px 14px; }
+  .errors ul { margin: 4px 0 0; padding-left: 20px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 22px; color: var(--muted); font-size: 14px; }
+  .meta b { color: var(--text); font-weight: 600; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 14px; }
+  .card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 16px; }
+  .big { font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .big small { font-size: 16px; color: var(--muted); font-weight: 500; }
+  .verdict { margin: 4px 0 10px; font-weight: 600; }
+  .verdict.good { color: var(--good); } .verdict.warn { color: var(--warn); } .verdict.bad { color: var(--bad); }
+  .scale { position: relative; height: 34px; margin-top: 6px; }
+  .scale .axis { position: absolute; left: 0; right: 0; top: 13px; height: 2px; background: var(--line); }
+  .scale .ci { position: absolute; top: 9px; height: 10px; background: rgba(240, 163, 94, 0.45); border-radius: 5px; }
+  .scale .dot { position: absolute; top: 7px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--accent-2); }
+  .scale .tbc { position: absolute; top: 2px; height: 24px; width: 2px; margin-left: -1px; background: var(--tbc); }
+  .scale .tick { position: absolute; top: 20px; font-size: 11px; color: var(--muted); transform: translateX(-50%); }
+  .scale .tick.first { transform: none; } .scale .tick.last { transform: translateX(-100%); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .table-wrap { overflow-x: auto; margin-top: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 9px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; white-space: normal; vertical-align: bottom; }
+  th:first-child, td:first-child, td.l, th.l { text-align: left; }
+  tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
+  .note { margin-top: 14px; font-size: 14px; color: var(--muted); }
+  .placeholder { border: 1px dashed var(--line); border-radius: 8px; padding: 14px; color: var(--muted); }
+  footer { margin-top: 28px; color: var(--muted); font-size: 14px; }
+  code { font-family: var(--mono); font-size: 0.92em; background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Rage<span>Check</span> report</h1>
+    <p>Paste your export to see how your server pays rage compared with the TBC 2.4.3 formula. 1.00 means the server matches TBC.</p>
+  </header>
+
+  <section id="paste">
+    <h2>Your export</h2>
+    <p class="muted small">In game, type <code>/ragecheck export</code>. The text is already selected: press Ctrl+C, then paste it here with Ctrl+V. Everything is worked out in your browser; nothing is sent anywhere.</p>
+    <textarea id="input" spellcheck="false" autocomplete="off" placeholder='RC1{"v":"0.2.0","id":"...","class":"WARRIOR",...}' aria-label="RageCheck export text"></textarea>
+    <div class="row">
+      <button id="read" class="primary" type="button">Show my result</button>
+      <button id="clear" type="button">Clear</button>
+      <span id="exampleBox" hidden>
+        <select id="example" aria-label="Load an example export">
+          <option value="">Try an example from the simulated server</option>
+        </select>
+      </span>
+    </div>
+    <div id="errors" class="errors" role="alert" hidden></div>
+  </section>
+
+  <div id="results" hidden>
+    <section>
+      <h2>Your result</h2>
+      <div id="meta" class="meta"></div>
+      <div id="cards" class="cards"></div>
+      <p id="fitNote" class="note"></p>
+    </section>
+
+    <section>
+      <h2>By snapshot</h2>
+      <p class="muted small">The addon starts a new snapshot when your level, gear, talents or main stats change. Rage figures count combat time only, while you gain rage.</p>
+      <div class="table-wrap"><table id="snapTable"></table></div>
+      <h3 style="margin-top:18px">Your swing outcomes</h3>
+      <div class="table-wrap"><table id="swingTable"></table></div>
+      <p id="handNote" class="note" hidden></p>
+    </section>
+
+    <section>
+      <h2>Community figures</h2>
+      <div class="placeholder">Rage per combat minute, avoidance and the pooled result from everyone who submits will show here, next to yours, once submissions open.</div>
+    </section>
+
+    <section>
+      <h2>Share your data</h2>
+      <div class="row" style="margin-top:0">
+        <button id="submit" type="button" disabled title="Submissions open later">Submit</button>
+        <span class="muted small">Submitting is not open yet. When it is, this button sends exactly the text above: no account, no sign-in, no character names.</span>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    RageCheck measures what a 3.3.5a server pays for dealing and taking damage. The export holds your level, gear speeds, stats and sums of your clean samples; it has no character names, and the realm only if you turned it on.
+  </footer>
+</main>
+
+<script src="rc.js"></script>
+<script src="examples.js"></script>
+<script>
+(function () {
+  "use strict";
+  var RC = window.RageCheck;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(v) {
+    return String(v).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fx(x, d) { return x === null || x === undefined || !isFinite(x) ? "-" : x.toFixed(d); }
+  function pct(x) { return x === null || x === undefined ? "-" : (100 * x).toFixed(1) + "%"; }
+
+  // Interval bar: estimate, the 95% band (2 standard errors, as the addon prints) and TBC at 1.00.
+  function scale(value, se) {
+    var lo = value - 2 * se, hi = value + 2 * se;
+    var min = Math.min(0, Math.floor(lo * 2) / 2), max = Math.max(2, Math.ceil(hi * 2) / 2);
+    var at = function (x) { return (100 * (Math.max(min, Math.min(max, x)) - min) / (max - min)).toFixed(2) + "%"; };
+    var ticks = "";
+    var step = max - min > 4 ? 1 : 0.5;
+    for (var t = Math.ceil(min / step) * step; t <= max + 1e-9; t += step) {
+      var edge = t <= min + 1e-9 ? " first" : t >= max - 1e-9 ? " last" : "";
+      ticks += '<span class="tick' + edge + '" style="left:' + at(t) + '">' + (step < 1 ? t.toFixed(1) : t.toFixed(0)) + "</span>";
+    }
+    return '<div class="scale" aria-hidden="true"><div class="axis"></div>' +
+      '<div class="ci" style="left:' + at(lo) + ";width:calc(" + at(hi) + " - " + at(lo) + ')"></div>' +
+      '<div class="tbc" style="left:' + at(1) + '" title="TBC formula"></div>' +
+      '<div class="dot" style="left:' + at(value) + '"></div>' + ticks + "</div>";
+  }
+
+  function judge(value, se) {
+    var lo = value - 2 * se, hi = value + 2 * se;
+    if (lo <= 1 && hi >= 1) return { cls: "good", text: "Matches the TBC formula, within the margin." };
+    if (value >= 1.5) return { cls: "bad", text: "Pays about " + value.toFixed(1) + " times the TBC formula." };
+    var off = Math.round(Math.abs(value - 1) * 100);
+    return { cls: Math.abs(value - 1) < 0.1 ? "warn" : "bad", text: "Pays about " + off + "% " + (value < 1 ? "less" : "more") + " than the TBC formula." };
+  }
+
+  function ratioCard(title, value, se, d, extra) {
+    var v = judge(value, se);
+    return '<div class="card"><h3>' + title + '</h3><div class="big">' + fx(value, d) +
+      " <small>x TBC, &plusmn; " + fx(2 * se, d) + "</small></div>" +
+      '<p class="verdict ' + v.cls + '">' + v.text + "</p>" + scale(value, se) + (extra || "") + "</div>";
+  }
+
+  function splitCard(f) {
+    var inside = function (k, se, x) { return k - 2 * se <= x && k + 2 * se >= x; };
+    var gap = Math.abs(f.k1 - f.k2), gapSe = Math.sqrt(f.k1Se * f.k1Se + f.k2Se * f.k2Se);
+    var reading;
+    if (inside(f.k1, f.k1Se, 0) && !inside(f.k2, f.k2Se, 0)) reading = "The damage part looks close to zero: like a server that pays for weapon speed only.";
+    else if (inside(f.k2, f.k2Se, 0) && !inside(f.k1, f.k1Se, 0)) reading = "The speed part looks close to zero: like a Classic-style formula that pays for damage only.";
+    else if (gap <= 2 * gapSe) reading = "The two parts agree within the margin, as a plain rate setting (or TBC itself) would give.";
+    else reading = "The two parts differ by more than the margin: the formula itself may be changed, not just a rate.";
+    return '<div class="card"><h3>Split of the dealt formula</h3><div class="split">' +
+      '<div><div class="muted small">Damage part</div><div class="big">' + fx(f.k1, 2) + " <small>&plusmn; " + fx(2 * f.k1Se, 2) + "</small></div>" + scale(f.k1, f.k1Se) + "</div>" +
+      '<div><div class="muted small">Speed part</div><div class="big">' + fx(f.k2, 2) + " <small>&plusmn; " + fx(2 * f.k2Se, 2) + "</small></div>" + scale(f.k2, f.k2Se) + "</div></div>" +
+      '<p class="small" style="margin:12px 0 0">' + reading + ' One player&#39;s split is wide; it needs a mix of damage and weapon speeds, which pooled community data will have.</p></div>';
+  }
+
+  function weaponText(s) {
+    if (s.form === "bear") return "bear form, 2.50 s";
+    var w = s.spdMH !== undefined ? fx(s.spdMH, 2) + " s" : "unknown";
+    if (s.dw && s.spdOH !== undefined) w += " + " + fx(s.spdOH, 2) + " s";
+    if (s.spdSrc === "attackspeed") w += " (from attack speed)";
+    if (s.w2) w += ", second damage school";
+    return w;
+  }
+
+  function render(data) {
+    var f = RC.fits(data.buckets);
+    var meta = [
+      "Addon <b>" + esc(data.v) + "</b>",
+      "<b>" + esc(data.class === "DRUID" ? "Druid" : "Warrior") + "</b>",
+      "<b>" + data.snaps.length + "</b> snapshot" + (data.snaps.length === 1 ? "" : "s"),
+      "<b>" + f.stats.n + "</b> clean samples"
+    ];
+    if (data.realm) meta.push("Realm <b>" + esc(data.realm) + "</b>");
+    $("meta").innerHTML = meta.map(function (m) { return "<span>" + m + "</span>"; }).join("");
+
+    var cards = "";
+    if (f.dealt !== undefined) {
+      cards += ratioCard("Dealing damage", f.dealt, f.dealtSe, 3,
+        '<p class="small muted" style="margin:14px 0 0">A server rate setting such as Rate.Rage.Income shows up here directly: 0.80 means the server pays 80% of TBC.</p>');
+    }
+    if (f.taken !== undefined) {
+      cards += ratioCard("Taking damage", f.taken, f.takenSe, 2,
+        '<p class="small muted" style="margin:14px 0 0">TBC uses a coefficient of 2.5. A server using 15 would show 6.0 here.</p>');
+    }
+    if (f.k1 !== undefined) cards += splitCard(f);
+    if (!cards) {
+      cards = '<div class="card"><h3>Not enough clean data yet</h3><p>The export has ' + f.stats.n +
+        " clean samples, too few for a result. Keep fighting with the addon on: the addon tells you in chat once you have 200.</p></div>";
+    }
+    $("cards").innerHTML = cards;
+
+    var note = "Worked out from the sums in your export with the addon's own maths: least squares on your clean samples, " +
+      (f.cols === "both" ? "with a dealing and a taking column" : f.cols === "dealt" ? "dealing only (you were not hit in clean samples)" : f.cols === "taken" ? "taking only" : "") +
+      ". The margin is two standard errors, as /ragecheck prints it.";
+    if (f.n !== null && f.n < 100) note += " With " + f.n + " clean samples the result is still rough.";
+    $("fitNote").textContent = note;
+
+    renderSnapshots(data);
+    var h = data.hands;
+    if (h && (h.agree || h.disagree)) {
+      var tot = (h.agree || 0) + (h.disagree || 0);
+      $("handNote").textContent = "Dual wield check: on " + (h.agree || 0) + " of " + tot + " single swings (" + pct((h.agree || 0) / tot) +
+        ") the rage fits the hand the addon matched from timing better than the other hand. On a server close to TBC this should be well above 90%.";
+      $("handNote").hidden = false;
+    } else {
+      $("handNote").hidden = true;
+    }
+    $("results").hidden = false;
+  }
+
+  function renderSnapshots(data) {
+    var byDruid = data.class === "DRUID";
+    var head = "<tr><th class='l'>#</th><th>Level</th><th class='l'>Weapon speed</th><th>Talents</th>" +
+      (byDruid ? "" : "<th>Endless Rage</th><th>Anger Man.</th>") +
+      "<th>Clean samples</th><th>Dealt ratio</th><th>Combat min</th><th>Rage gained / min</th><th>Rage spent / min</th><th>Hits taken / min</th></tr>";
+    var rows = "";
+    data.snaps.forEach(function (s, i) {
+      var r = RC.rates(data.counters[i]);
+      var own = data.buckets.filter(function (b) { return b.snap === i + 1; });
+      var fs = RC.fits(own);
+      var ratio = fs.dealt !== undefined && fs.n >= 20 ? fx(fs.dealt, 3) + " &plusmn; " + fx(2 * fs.dealtSe, 3) : (fs.stats.n ? "few samples" : "-");
+      rows += "<tr><td class='l'>" + (i + 1) + "</td><td>" + esc(s.lvl) + "</td>" +
+        "<td class='l'>" + esc(weaponText(s)) + "</td><td>" + esc(Array.isArray(s.trees) ? s.trees.join("/") : "-") + "</td>" +
+        (byDruid ? "" : "<td>" + esc((s.er || 0) + "%") + "</td><td>" + (s.am ? "yes" : "no") + "</td>") +
+        "<td>" + fs.stats.n + "</td><td>" + ratio + "</td><td>" + fx(r.minutes, 1) + "</td><td>" + fx(r.gainedPerMin, 1) +
+        "</td><td>" + fx(r.spentPerMin, 1) + "</td><td>" + fx(r.takenPerMin, 1) + "</td></tr>";
+    });
+    if (data.snaps.length > 1) {
+      var t = RC.rates(RC.totalCounters(data.counters));
+      var all = RC.fits(data.buckets);
+      rows += "<tr class='total'><td class='l' colspan='" + (byDruid ? 4 : 6) + "'>All snapshots</td><td>" + all.stats.n + "</td><td>" +
+        (all.dealt !== undefined ? fx(all.dealt, 3) : "-") + "</td><td>" + fx(t.minutes, 1) + "</td><td>" + fx(t.gainedPerMin, 1) +
+        "</td><td>" + fx(t.spentPerMin, 1) + "</td><td>" + fx(t.takenPerMin, 1) + "</td></tr>";
+    }
+    $("snapTable").innerHTML = "<thead>" + head + "</thead><tbody>" + rows + "</tbody>";
+
+    var keys = RC.SWING_KEYS;
+    var names = { hit: "Hit", crit: "Crit", glance: "Glancing", miss: "Miss", dodge: "Dodge", parry: "Parry", block: "Block", other: "Other" };
+    var sh = "<tr><th class='l'>#</th><th>Level</th><th>Weapon skill</th><th>Hit bonus</th><th>Expertise</th><th>Crit chance</th><th>Swings</th>" +
+      keys.map(function (k) { return "<th>" + names[k] + "</th>"; }).join("") + "</tr>";
+    var sr = "";
+    var row = function (label, s, r) {
+      return "<td>" + (s ? esc(s.lvl) : "") + "</td><td>" + (s && s.skill !== undefined ? esc(s.skill) : "-") + "</td><td>" +
+        (s && s.hit !== undefined ? fx(s.hit, 2) + "%" : "-") + "</td><td>" + (s && s.exp !== undefined ? esc(s.exp) : "-") + "</td><td>" +
+        (s && s.crit !== undefined ? fx(s.crit, 2) + "%" : "-") + "</td><td>" + r.swings + "</td>" +
+        keys.map(function (k) { return "<td>" + pct(r[k]) + "</td>"; }).join("");
+    };
+    data.snaps.forEach(function (s, i) { sr += "<tr><td class='l'>" + (i + 1) + "</td>" + row(i, s, RC.rates(data.counters[i])) + "</tr>"; });
+    if (data.snaps.length > 1) {
+      sr += "<tr class='total'><td class='l'>All</td>" + row(null, null, RC.rates(RC.totalCounters(data.counters))).replace(/<td>-<\/td>/g, "<td></td>") + "</tr>";
+    }
+    $("swingTable").innerHTML = "<thead>" + sh + "</thead><tbody>" + sr + "</tbody>";
+  }
+
+  function showErrors(list) {
+    $("errors").innerHTML = "<b>That paste could not be read.</b><ul>" + list.map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul>";
+    $("errors").hidden = false;
+    $("results").hidden = true;
+  }
+
+  function read() {
+    var res = RC.decode($("input").value);
+    if (res.errors) { showErrors(res.errors); return; }
+    $("errors").hidden = true;
+    try {
+      render(res.data);
+    } catch (err) {
+      showErrors(["The export decoded but could not be shown: " + err.message]);
+    }
+  }
+
+  $("read").addEventListener("click", read);
+  $("clear").addEventListener("click", function () {
+    $("input").value = ""; $("errors").hidden = true; $("results").hidden = true; $("example").value = ""; $("input").focus();
+  });
+  $("input").addEventListener("paste", function () { setTimeout(read, 0); });
+
+  var examples = window.RC_EXAMPLES || [];
+  if (examples.length) {
+    examples.forEach(function (ex, i) {
+      var o = document.createElement("option");
+      o.value = String(i); o.textContent = ex.name;
+      $("example").appendChild(o);
+    });
+    $("exampleBox").hidden = false;
+    $("example").addEventListener("change", function () {
+      var ex = examples[Number(this.value)];
+      if (!ex) return;
+      $("input").value = ex.text;
+      read();
+    });
+  }
+})();
+</script>
+</body>
+</html>
