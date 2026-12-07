@@ -26,6 +26,11 @@
   .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
   button, select { font: inherit; font-size: 15px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); padding: 7px 14px; cursor: pointer; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  a.button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 7px; text-decoration: none; font-size: 15px; }
+  a.button.primary { background: var(--accent); color: #fff; font-weight: 600; }
+  a.button.primary:hover { filter: brightness(1.1); }
+  .steps { margin: 14px 0 0; padding-left: 22px; }
+  .steps li { margin: 4px 0; }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
   .muted { color: var(--muted); }
   .small { font-size: 14px; }
@@ -66,6 +71,20 @@
     <h1>Rage<span>Check</span> report</h1>
     <p>Paste your export to see how your server pays rage compared with the TBC 2.4.3 formula. 1.00 means the server matches TBC.</p>
   </header>
+
+  <section id="get">
+    <h2>Get the addon</h2>
+    <div class="row" style="margin-top:0">
+      <a id="download" class="button primary" href="https://github.com/jfoxyyc/ragecheck/releases/latest">Download RageCheck</a>
+      <span class="muted small">For the 3.3.5a client (Epoch Reborn and other WotLK servers). Warriors, and druids in bear form.</span>
+    </div>
+    <ol class="steps">
+      <li>Unzip it into <code>&lt;WoW&gt;\Interface\AddOns\</code>, so that <code>Interface\AddOns\RageCheck\RageCheck.toc</code> exists.</li>
+      <li>Restart the game and enable RageCheck at the character screen.</li>
+      <li>Play as normal. Spending rage now and then helps: samples need room below 100 rage. The addon tells you in chat once it has 200 clean samples.</li>
+      <li>Type <code>/ragecheck</code> for your result, or <code>/ragecheck export</code> to copy your data, then paste it below.</li>
+    </ol>
+  </section>
 
   <section id="paste">
     <h2>Your export</h2>
