@@ -30,6 +30,11 @@
   a.button.primary { background: var(--accent); color: #fff; font-weight: 600; }
   a.button.primary:hover { filter: brightness(1.1); }
   .steps { margin: 14px 0 0; padding-left: 22px; }
+  .get { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .get-main { flex: 999 1 420px; min-width: 0; }
+  .shot { flex: 0 1 354px; min-width: 0; margin: 0; }
+  .steps code { overflow-wrap: anywhere; }
+  .shot img { display: block; max-width: 100%; height: auto; image-rendering: pixelated; border-radius: 6px; }
   .steps li { margin: 4px 0; }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
   .muted { color: var(--muted); }
@@ -74,16 +79,23 @@
 
   <section id="get">
     <h2>Get the addon</h2>
-    <div class="row" style="margin-top:0">
-      <a id="download" class="button primary" href="https://github.com/jfoxyyc/ragecheck/releases/latest">Download RageCheck</a>
-      <span class="muted small">For the 3.3.5a client (Epoch Reborn and other WotLK servers). Warriors, and druids in bear form.</span>
+    <div class="get">
+      <div class="get-main">
+        <div class="row" style="margin-top:0">
+          <a id="download" class="button primary" href="https://github.com/jfoxyyc/ragecheck/releases/latest">Download RageCheck</a>
+          <span class="muted small">For the 3.3.5a client (Epoch Reborn and other WotLK servers). Warriors, and druids in bear form.</span>
+        </div>
+        <ol class="steps">
+          <li>Unzip it into <code>&lt;WoW&gt;\Interface\AddOns\</code>, so that <code>Interface\AddOns\RageCheck\RageCheck.toc</code> exists.</li>
+          <li>Restart the game and enable RageCheck at the character screen.</li>
+          <li>Play as normal. Spending rage now and then helps: samples need room below 100 rage. The window shows your result as you play; its progress bar turns green at 200 clean samples.</li>
+          <li>Click Export in the window (or type <code>/ragecheck export</code>) to copy your data, then paste it below.</li>
+        </ol>
+      </div>
+      <figure class="shot">
+        <img id="meter" src="meter-window.png" width="354" height="255" alt="The RageCheck meter window in game: bars for dealing and taking damage against TBC, and progress toward 200 clean samples">
+      </figure>
     </div>
-    <ol class="steps">
-      <li>Unzip it into <code>&lt;WoW&gt;\Interface\AddOns\</code>, so that <code>Interface\AddOns\RageCheck\RageCheck.toc</code> exists.</li>
-      <li>Restart the game and enable RageCheck at the character screen.</li>
-      <li>Play as normal. Spending rage now and then helps: samples need room below 100 rage. The addon tells you in chat once it has 200 clean samples.</li>
-      <li>Type <code>/ragecheck</code> for your result, or <code>/ragecheck export</code> to copy your data, then paste it below.</li>
-    </ol>
   </section>
 
   <section id="paste">
