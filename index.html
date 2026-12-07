@@ -37,11 +37,14 @@
   .shot { flex: 0 1 472px; min-width: 0; margin: 0; }
   .steps code { overflow-wrap: anywhere; }
   .meter { display: block; width: 100%; height: auto; font-family: "Arial Narrow", "Roboto Condensed", "Liberation Sans Narrow", Arial, sans-serif; font-stretch: condensed; }
-  .shot figcaption { margin-top: 12px; font-size: 13px; color: var(--muted); }
-  .shot figcaption p { margin: 0 0 8px; }
-  .shot figcaption b { color: var(--text); font-weight: 600; }
-  .shot pre { margin: 0 0 8px; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; color: var(--text); font: 12.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-x: auto; }
-  @media (max-width: 480px) { .shot pre { font-size: 10px; padding: 8px; } }
+  .formula { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .formula h3 { margin: 0 0 10px; font-size: 15px; }
+  .formula-row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .formula pre { flex: 0 1 auto; min-width: 0; margin: 0; padding: 12px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; color: var(--text); font: 13px/1.55 ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-x: auto; }
+  .formula-notes { flex: 1 1 360px; min-width: 0; font-size: 14px; color: var(--muted); }
+  .formula-notes p { margin: 0 0 8px; }
+  .formula-notes b { color: var(--text); font-weight: 600; }
+  @media (max-width: 480px) { .formula pre { font-size: 10px; padding: 8px; } }
   .steps li { margin: 4px 0; }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
   .muted { color: var(--muted); }
@@ -146,16 +149,21 @@
 <text x="181" y="143" font-size="11" text-anchor="middle">Debug: off</text>
 </g>
 </svg>
-        <figcaption>
-          <p>What the bars compare, using the TBC 2.4.3 formula for a white hit:</p>
-          <pre>rage = (damage part + speed part) / 2
+      </figure>
+    </div>
+    <div class="formula">
+      <h3>What the bars mean</h3>
+      <div class="formula-row">
+        <pre>rage = (damage part + speed part) / 2
 damage part = 7.5 &times; damage / c
 speed part  = weapon speed &times; 3.5   main hand
             = weapon speed &times; 1.75  off hand
 taken rage  = 2.5 &times; damage taken / c</pre>
-          <p><b>c</b> is the rage conversion for your level: 274.7 at level 70, 230.6 at 60. Weapon speed is the base speed on the tooltip, not the hasted speed, and the speed part is rounded down to a whole number. Druids in bear form use 2.5. <b>Dealing</b> and <b>Taking</b> compare the rage you got with the whole formula; <b>Damage part</b> and <b>Speed part</b> split Dealing into its two terms. 1.00x on a bar means the server pays that part exactly as TBC did, and the white line marks 1.00x.</p>
-        </figcaption>
-      </figure>
+        <div class="formula-notes">
+          <p>The TBC 2.4.3 formula for a white hit. <b>c</b> is the rage conversion for your level: 274.7 at level 70, 230.6 at 60. Weapon speed is the base speed on the tooltip, not the hasted speed, and the speed part is rounded down to a whole number. Druids in bear form use 2.5.</p>
+          <p><b>Dealing</b> and <b>Taking</b> compare the rage you got with the whole formula. <b>Damage part</b> and <b>Speed part</b> split Dealing into its two terms. 1.00x means the server pays that part exactly as TBC did; the white line on each bar marks 1.00x.</p>
+        </div>
+      </div>
     </div>
   </section>
 
