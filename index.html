@@ -116,10 +116,21 @@
   .pline { position: absolute; height: 2px; background: rgba(240, 163, 94, 0.55); }
   .pdot { position: absolute; width: 6px; height: 6px; margin: -2px 0 0 -3px; border-radius: 50%; background: var(--accent-2); }
   .pline.you { background: var(--tbc); height: 3px; } .pdot.you { background: #fff; width: 8px; height: 8px; margin: -3px 0 0 -4px; }
+  .switch { display: inline-flex; margin-top: 18px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .switch button { border: 0; border-radius: 0; background: var(--panel-2); }
+  .switch button + button { border-left: 1px solid var(--line); }
+  .switch button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 600; }
+  .era { margin: 0 0 12px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+  .era.stale { border-color: var(--warn, #d9a441); }
+  .era .switch { margin: 8px 0 0; }
+  .era a { color: var(--tbc); }
+  #standsOut li + li { margin-top: 6px; }
+  details summary { cursor: pointer; color: var(--tbc); }
   .paxis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 2px; }
   #proof a.button { background: var(--bg); border: 1px solid var(--line); color: var(--text); font-weight: 600; }
   #proof a.button:hover { border-color: var(--accent-2); }
-  @media (max-width: 560px) { .frow, .frow.wide { grid-template-columns: 96px minmax(0, 1fr) 96px; font-size: 13px; } .forests { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .frow, .frow.wide { grid-template-columns: 96px minmax(0, 1fr) 96px; font-size: 13px; } .forests { grid-template-columns: 1fr; } .frow.wide .fval { white-space: normal; line-height: 1.3; }
+    .fbar.ticks .t:not(.far) ~ .end, .fbar.ticks .end:has(~ .t:not(.far)), .fbar.ticks .far { display: none; } }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -232,6 +243,7 @@ taken rage  = 2.5 &times; damage taken / c</pre>
     <section>
       <h2>Your result</h2>
       <div id="meta" class="meta"></div>
+      <div id="ownEra" class="era" hidden></div>
       <div id="cards" class="cards"></div>
       <p id="fitNote" class="note"></p>
     </section>
@@ -286,7 +298,7 @@ taken rage  = 2.5 &times; damage taken / c</pre>
   </footer>
 </main>
 
-<script src="rc.js?v=efbd94f559"></script>
+<script src="rc.js?v=f2ef2039f1"></script>
 <script src="examples.js?v=9ad9bdb353"></script>
 <script>
 (function () {
@@ -364,7 +376,81 @@ taken rage  = 2.5 &times; damage taken / c</pre>
     return w;
   }
 
-  function render(data) {
+  // --- Server patches. A patch that changes rage splits the data (rc.js PATCHES); every view
+  // shows one stretch between patches, the newest with data unless the reader picks another.
+
+  // The export cut down to the snapshots in one era: the other snapshots keep their place,
+  // with no buckets, counters or outcomes, so snapshot numbers stay the same.
+  function eraOfSnap(s) { return RC.eraOf(s.t, s.tEnd); }
+  function exportInEra(d, era) {
+    var keep = d.snaps.map(function (s) { return eraOfSnap(s) === era; });
+    return {
+      v: d.v, id: d.id, class: d.class, realm: d.realm, hands: d.hands, snaps: d.snaps,
+      buckets: d.buckets.filter(function (b) { return keep[b.snap - 1]; }),
+      counters: d.counters.map(function (c, i) { return keep[i] ? c : {}; }),
+      outcomes: d.outcomes.map(function (o, i) { return keep[i] ? o : {}; })
+    };
+  }
+  // Eras the export has clean samples in, oldest first; legacy when no snapshot has tEnd
+  // (RageCheck 0.3 and older), so the export cannot be split at all.
+  function ownEras(d) {
+    var legacy = !d.snaps.some(function (s) { return s.tEnd !== undefined; });
+    var n = {};
+    d.buckets.forEach(function (b) {
+      var e = eraOfSnap(d.snaps[b.snap - 1]);
+      if (e !== null && b.n) n[e] = (n[e] || 0) + b.n;
+    });
+    var list = Object.keys(n).map(Number).sort(function (a, b) { return a - b; });
+    return { legacy: legacy, list: list, n: n };
+  }
+  function patchLink(i) {
+    var p = RC.PATCHES[i];
+    return p ? "<a href='" + esc(p.url) + "' target='_blank' rel='noopener'>" + esc(p.name) + "</a>" : "";
+  }
+  function eraButtons(list, chosen, attr) {
+    if (list.length < 2) return "";
+    return "<div class='switch' role='group' aria-label='Which server patch'>" + list.map(function (e) {
+      return "<button type='button' " + attr + "='" + e + "' aria-pressed='" + (e === chosen ? "true" : "false") + "'>" + esc(RC.eraShort(e)) + "</button>";
+    }).join("") + "</div>";
+  }
+  var NEWEST = RC.PATCHES.length;   // the era since the newest patch
+  function staleNote(era) {
+    if (era === NEWEST || !RC.PATCHES.length) return "";
+    var p = RC.PATCHES[era];
+    return " These are from before the " + patchLink(era) + ", which changed rage: " + esc(p.note.charAt(0).toLowerCase() + p.note.slice(1)) +
+      " Figures from after it show here once there is data.";
+  }
+
+  var ownEra = null;   // the era the reader picked for their own export; null: the newest with data
+  function ownView(d) {
+    var e = ownEras(d), box = $("ownEra");
+    if (e.legacy || !e.list.length) {
+      var older = d.snaps.some(function (s) { return RC.PATCHES.length && s.t < RC.PATCHES[NEWEST - 1].to; });
+      box.innerHTML = older ? "This export is from RageCheck " + esc(d.v) + ", which does not record when its data ended, so it cannot be split by server patch. " +
+        "If you played on both sides of the " + patchLink(NEWEST - 1) + ", these figures mix the two. RageCheck 0.4.0 keeps them apart." : "";
+      box.hidden = !older;
+      box.className = "era stale";
+      return { data: d, era: null };
+    }
+    var era = e.list.indexOf(ownEra) >= 0 ? ownEra : e.list[e.list.length - 1];
+    var unplaced = RC.cleanTotal(d.buckets) - e.list.reduce(function (n, x) { return n + e.n[x]; }, 0);
+    box.innerHTML = "Showing <b>" + esc(RC.eraLabel(era)) + "</b>: " + e.n[era] + " clean samples." +
+      (unplaced ? " " + unplaced + " samples from snapshots that ran across a patch window are left out." : "") + staleNote(era) +
+      eraButtons(e.list, era, "data-own-era");
+    box.className = "era" + (era === NEWEST ? "" : " stale");
+    box.hidden = false;
+    return { data: exportInEra(d, era), era: era };
+  }
+  $("ownEra").addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("[data-own-era]") : null;
+    if (!b || !current) return;
+    ownEra = Number(b.getAttribute("data-own-era"));
+    render(current.data);
+    renderCommunity();
+  });
+
+  function render(full) {
+    var data = ownView(full).data;
     var f = RC.fits(data.buckets);
     var meta = [
       "Addon <b>" + esc(data.v) + "</b>",
@@ -373,6 +459,7 @@ taken rage  = 2.5 &times; damage taken / c</pre>
       "<b>" + f.stats.n + "</b> clean samples"
     ];
     if (data.realm) meta.push("Realm <b>" + esc(data.realm) + "</b>");
+    data = full;   // the tables below list every snapshot, with the patch it falls on
     $("meta").innerHTML = meta.map(function (m) { return "<span>" + m + "</span>"; }).join("");
 
     var cards = "";
@@ -410,9 +497,17 @@ taken rage  = 2.5 &times; damage taken / c</pre>
     $("results").hidden = false;
   }
 
+  function whenText(s) {
+    if (!s.t) return "-";
+    var day = new Date(s.t * 1000).toISOString().slice(0, 10);
+    if (!RC.PATCHES.length) return day;
+    var e = eraOfSnap(s);
+    return esc(day) + " <span class='muted'>" + (e === null ? (s.tEnd === undefined ? "patch unknown" : "across a patch") : esc(RC.eraShort(e).toLowerCase())) + "</span>";
+  }
+
   function renderSnapshots(data) {
     var byDruid = data.class === "DRUID";
-    var head = "<tr><th class='l'>#</th><th>Level</th><th class='l'>Weapon speed</th><th>Talents</th>" +
+    var head = "<tr><th class='l'>#</th><th class='l'>When (UTC)</th><th>Level</th><th class='l'>Weapon speed</th><th>Talents</th>" +
       (byDruid ? "" : "<th>Endless Rage</th><th>Anger Man.</th>") +
       "<th>Clean samples</th><th>Dealt ratio</th><th>Combat min</th><th>Rage gained / min</th><th>Rage spent / min</th><th>Hits taken / min</th></tr>";
     var rows = "";
@@ -421,7 +516,7 @@ taken rage  = 2.5 &times; damage taken / c</pre>
       var own = data.buckets.filter(function (b) { return b.snap === i + 1; });
       var fs = RC.fits(own);
       var ratio = fs.dealt !== undefined && fs.n >= 20 ? fx(fs.dealt, 3) + " &plusmn; " + fx(2 * fs.dealtSe, 3) : (fs.stats.n ? "few samples" : "-");
-      rows += "<tr><td class='l'>" + (i + 1) + "</td><td>" + esc(s.lvl) + "</td>" +
+      rows += "<tr><td class='l'>" + (i + 1) + "</td><td class='l'>" + whenText(s) + "</td><td>" + esc(s.lvl) + "</td>" +
         "<td class='l'>" + esc(weaponText(s)) + "</td><td>" + esc(Array.isArray(s.trees) ? s.trees.join("/") : "-") + "</td>" +
         (byDruid ? "" : "<td>" + esc((s.er || 0) + "%") + "</td><td>" + (s.am ? "yes" : "no") + "</td>") +
         "<td>" + fs.stats.n + "</td><td>" + ratio + "</td><td>" + fx(r.minutes, 1) + "</td><td>" + fx(r.gainedPerMin, 1) +
@@ -430,7 +525,7 @@ taken rage  = 2.5 &times; damage taken / c</pre>
     if (data.snaps.length > 1) {
       var t = RC.rates(RC.totalCounters(data.counters));
       var all = RC.fits(data.buckets);
-      rows += "<tr class='total'><td class='l' colspan='" + (byDruid ? 4 : 6) + "'>All snapshots</td><td>" + all.stats.n + "</td><td>" +
+      rows += "<tr class='total'><td class='l' colspan='" + (byDruid ? 5 : 7) + "'>All snapshots</td><td>" + all.stats.n + "</td><td>" +
         (all.dealt !== undefined ? fx(all.dealt, 3) : "-") + "</td><td>" + fx(t.minutes, 1) + "</td><td>" + fx(t.gainedPerMin, 1) +
         "</td><td>" + fx(t.spentPerMin, 1) + "</td><td>" + fx(t.takenPerMin, 1) + "</td></tr>";
     }
@@ -577,51 +672,195 @@ taken rage  = 2.5 &times; damage taken / c</pre>
       .catch(function (err) { community = { state: "failed", reason: err && err.name === "AbortError" ? "it took too long" : "it could not be reached" }; renderCommunity(); });
   }
 
-  // --- charts: each row is a dealing ratio as a dot with a two standard error bar, against
-  // the TBC line at 1.00 (Proposal B on the design canvas).
+  // --- charts: each row is a ratio as a dot with its likely range (two standard errors),
+  // against the TBC line at 1.00 (Proposal B on the design canvas). The switch picks which
+  // ratio every chart shows: dealing damage or taking damage.
 
-  // A shared scale for a set of rows: at least 0.90 to 1.10, widened in steps of 0.05 to
-  // hold every bar.
+  var metric = "dealt";
+  var lastCommunity = null;   // what renderCharts draws from: { s, you, mine }
+  var communityEra = null;    // the era the reader picked; null: the newest with data
+
+  // The figures to show from a /summary: one era's (the newest with data, unless the reader
+  // picked another), or everything when the intake does not split by patch.
+  function communityView(s) {
+    if (!s.eras || !s.eras.length) return { v: s, era: null, list: [] };
+    var list = s.eras.map(function (e) { return e.era; });
+    var era = list.indexOf(communityEra) >= 0 ? communityEra : list[list.length - 1];
+    var v = s.eras[list.indexOf(era)];
+    v.generatedAt = s.generatedAt;
+    return { v: v, era: era, list: list };
+  }
+  function V(r) { return r[RC.METRICS[metric].val]; }
+  function S(r) { return r[RC.METRICS[metric].se]; }
+  function has(r) { return V(r) !== undefined && V(r) !== null; }
+
+  // A shared scale for a set of rows, holding every bar. TBC (1.00) stays on it, with the
+  // scale at least lo0 to hi0, when it is near the data. When it is far away (taking damage
+  // on a server that pays several times TBC), the scale zooms to the data so the rows can be
+  // told apart, and the axis says where TBC is instead (tbc false).
   function range(rows, lo0, hi0) {
-    var lo = lo0, hi = hi0;
+    var lo = Infinity, hi = -Infinity;
     rows.forEach(function (r) {
-      if (r.ratio === undefined) return;
-      lo = Math.min(lo, r.ratio - 2 * r.se);
-      hi = Math.max(hi, r.ratio + 2 * r.se);
+      if (!has(r)) return;
+      lo = Math.min(lo, V(r) - 2 * S(r));
+      hi = Math.max(hi, V(r) + 2 * S(r));
     });
-    return { lo: Math.floor(lo * 20 - 1e-9) / 20, hi: Math.ceil(hi * 20 + 1e-9) / 20 };
+    if (lo === Infinity) { lo = lo0; hi = hi0; }
+    var span = Math.max(hi - lo, hi0 - lo0);
+    var tbc = 1 >= lo - span && 1 <= hi + span;
+    if (tbc) { lo = Math.min(lo, lo0); hi = Math.max(hi, hi0); }
+    else { var pad = Math.max((hi - lo) * 0.25, 0.05); lo -= pad; hi += pad; }
+    var step = hi - lo > 4 ? 0.5 : hi - lo > 1 ? 0.25 : 0.05;
+    return { lo: Math.floor(lo / step - 1e-9) * step, hi: Math.ceil(hi / step + 1e-9) * step, step: step, tbc: tbc };
   }
   function at(v, rg) { return (100 * (Math.max(rg.lo, Math.min(rg.hi, v)) - rg.lo) / (rg.hi - rg.lo)).toFixed(2) + "%"; }
-  function ratioText(r) { return r.ratio === undefined ? "-" : fx(r.ratio, 3); }
+  // Axis labels: the two ends and TBC. An end label too close to TBC is left out so the two
+  // never overlap; with TBC off the scale, the middle label says which side it is on.
+  function ticks(rg) {
+    var d = rg.step >= 0.5 ? 1 : 2, pos = (1 - rg.lo) / (rg.hi - rg.lo);
+    var lo = fx(rg.lo, d), hi = fx(rg.hi, d), mid;
+    if (rg.tbc) {
+      mid = "<span class='t' style='left:" + at(1, rg) + "'>1.00 TBC</span>";
+      if (pos < 0.2) lo = "";
+      if (pos > 0.8) hi = "";
+    } else {
+      var side = pos < 0 ? "left" : "right";
+      mid = "<span class='t far' style='left:50%' title='TBC (1.00) is off this scale, far to the " + side + "'>" + (pos < 0 ? "&larr; TBC 1.00" : "TBC 1.00 &rarr;") + "</span>";
+    }
+    return "<span class='end' style='left:0'>" + lo + "</span>" + mid + "<span class='end' style='left:100%'>" + hi + "</span>";
+  }
+  function ratioText(r) { return has(r) ? fx(V(r), metric === "taken" ? 2 : 3) : "-"; }
+  function likely(r) { return fx(V(r) - 2 * S(r), 2) + " to " + fx(V(r) + 2 * S(r), 2); }
   function bar(r, rg, cls) {
-    var h = "<div class='fbar'><div class='axis'></div><div class='tbc' style='left:" + at(1, rg) + "'></div>";
-    if (r.ratio !== undefined) {
-      var lo = at(r.ratio - 2 * r.se, rg), hi = at(r.ratio + 2 * r.se, rg);
+    var h = "<div class='fbar'><div class='axis'></div>" + (rg.tbc ? "<div class='tbc' style='left:" + at(1, rg) + "'></div>" : "");
+    if (has(r)) {
+      var lo = at(V(r) - 2 * S(r), rg), hi = at(V(r) + 2 * S(r), rg);
       h += "<div class='ci" + (cls ? " " + cls : "") + "' style='left:" + lo + ";width:calc(" + hi + " - " + lo + ")'></div>" +
-        "<div class='dot" + (cls ? " " + cls : "") + "' style='left:" + at(r.ratio, rg) + "'></div>";
+        "<div class='dot" + (cls ? " " + cls : "") + "' style='left:" + at(V(r), rg) + "'></div>";
     }
     return h + "</div>";
   }
   function compact(n) { return n >= 10000 ? Math.round(n / 1000) + "k" : n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n); }
-  // wide: the Everyone card, with room to print the margin; elsewhere the bar shows it
+  // wide: the Everyone card, with room to print the likely range; elsewhere the bar shows it
   function frow(r, rg, mine, cls, wide) {
-    var margin = r.ratio === undefined ? "" : fx(2 * r.se, 3);
+    var val = has(r) ? "<b>" + ratioText(r) + "</b>" + (wide ? " <span class='muted'>likely " + likely(r) + "</span>" : "") :
+      "<span class='muted'>" + (metric === "taken" ? "no hits taken" : "no swings") + "</span>";
     return "<div class='frow" + (wide ? " wide" : "") + (mine ? " mine" : "") + (cls ? " " + cls : "") + "' title='" + esc(r.label) + ": " + ratioText(r) +
-      (margin ? " plus or minus " + margin : "") + ", " + r.n + " clean samples" + (r.players !== undefined ? ", " + r.players + " player" + (r.players === 1 ? "" : "s") : "") + "'>" +
+      (has(r) ? ", likely " + likely(r) : "") + ", " + r.n + " clean samples" + (r.players !== undefined ? ", " + r.players + " player" + (r.players === 1 ? "" : "s") : "") + "'>" +
       "<span>" + esc(r.label) + (mine ? "<span class='tag'>yours</span>" : "") + "</span>" + bar(r, rg, cls) +
-      "<span class='fval'><b>" + ratioText(r) + "</b>" + (wide && margin ? " <span class='muted'>&plusmn; " + margin + "</span>" : "") + " <span class='muted'>n " + compact(r.n) + "</span></span></div>";
+      "<span class='fval'>" + val + " <span class='muted'>n " + compact(r.n) + "</span></span></div>";
   }
   function faxis(rg, wide) {
-    return "<div class='frow faxis" + (wide ? " wide" : "") + "'><span></span><div class='fbar ticks'><span style='left:0'>" + fx(rg.lo, 2) + "</span><span class='t' style='left:" + at(1, rg) + "'>1.00 TBC</span>" +
-      "<span style='left:100%'>" + fx(rg.hi, 2) + "</span></div><span></span></div>";
+    return "<div class='frow faxis" + (wide ? " wide" : "") + "'><span></span><div class='fbar ticks'>" + ticks(rg) + "</div><span></span></div>";
   }
 
+  // look: what to look for in each chart, in plain words, per metric
   var FORESTS = [
-    { key: "level", title: "By level band", note: "A changed conversion c (the level part of the formula) shows as a drift from low to high levels." },
-    { key: "speed", title: "By main hand speed", note: "A changed speed part shows as a drift with weapon speed. Dual wield samples mix both hands, so they are one off hand row." },
-    { key: "setup", title: "By class and setup", note: "Bear form agrees with the rest only if the 2.5 s form attack time is right." },
-    { key: "week", title: "Over time (week starting)", note: "A server patch shows as a step between weeks. Each week is pooled on its own, by when the addon took the snapshot." }
+    { key: "level", title: "By level band",
+      look: { dealt: "Every level should sit on the same value. A slope from low to high levels means the server changed how level affects rage.",
+              taken: "Every level should sit on the same value. A slope means the server changed how level affects rage from hits. Below level 10 a hit pays under 1 rage, so those rows are less certain." } },
+    { key: "speed", title: "By main hand speed",
+      look: { dealt: "Slow and fast weapons should agree. A slope means the server changed the weapon speed part of the formula. Dual wield is one off hand row.",
+              taken: "Rage from hits does not depend on your weapon, so these rows should agree." } },
+    { key: "setup", title: "By class and setup",
+      look: { dealt: "One weapon, dual wield and bear form should agree.",
+              taken: "One weapon, dual wield and bear form should agree." } },
+    { key: "week", title: "Over time (week starting)",
+      look: { dealt: "A server patch shows as a jump from one week to the next.",
+              taken: "A server patch shows as a jump from one week to the next." } }
   ];
+
+  // The plain answer: one card per ratio, with a worked example in rage.
+  function answerCards(s, you) {
+    var html = "<div class='cards' id='communityAnswer'>";
+    ["dealt", "taken"].forEach(function (k) {
+      var m = RC.METRICS[k], v = s.overall[m.val], se = s.overall[m.se];
+      html += "<div class='card'><h3>" + m.name + "</h3>";
+      if (v === undefined || v === null) {
+        html += "<p class='muted' style='margin:0'>" + (k === "taken" ? "No hits taken in clean samples yet." : "No clean swings yet.") + "</p></div>";
+        return;
+      }
+      var verdict = RC.plainVerdict(k, v, se);
+      var tbc = k === "taken" ? RC.tbcTaken(60, 1000) : RC.tbcDealt(60, 500, 2.6);
+      html += "<div class='big'>" + fx(v, 2) + " <small>&times; TBC, likely " + fx(v - 2 * se, 2) + " to " + fx(v + 2 * se, 2) + "</small></div>" +
+        "<p class='verdict " + (verdict.tone === "good" ? "good" : "warn") + "'>" + esc(verdict.text) + "</p>" +
+        "<p class='small' style='margin:0'>" + (k === "taken" ? "A level 60 warrior hit for 1,000 damage" : "A level 60 warrior's 500 damage swing with a 2.6 s weapon") +
+        " gets <b>" + fx(tbc * v, 1) + " rage</b> here, against " + fx(tbc, 1) + " under TBC.</p>";
+      if (you && you[m.val] !== undefined && you[m.val] !== null) {
+        html += "<p class='small muted' style='margin:6px 0 0'>You: " + fx(you[m.val], 2) + ", likely " + fx(you[m.val] - 2 * you[m.se], 2) + " to " + fx(you[m.val] + 2 * you[m.se], 2) + ".</p>";
+      }
+      html += "</div>";
+    });
+    return html + "</div>";
+  }
+
+  // Breakdown rows whose likely ranges do not overlap, with their caveats (RC.standsOut).
+  function standsOutBox(s) {
+    var list = RC.standsOut(s);
+    var html = "<div class='fcard' id='standsOut'><h3>What stands out</h3>";
+    if (!list.length) return html + "<p class='small' style='margin:0'>Nothing yet: in every breakdown below, the rows agree within their likely ranges.</p></div>";
+    return html + "<ul class='small' style='margin:0;padding-left:20px'>" + list.map(function (f) {
+      return "<li>" + esc(f.text) + (f.caveats.length ? " <span class='muted'>But " + esc(f.caveats.join("; and ")) + ".</span>" : "") + "</li>";
+    }).join("") + "</ul></div>";
+  }
+
+  // Every chart, for the metric the switch picked.
+  function renderCharts() {
+    var c = lastCommunity, el = $("communityCharts");
+    if (!c || !el) return;
+    var s = c.s, you = c.you, mine = c.mine, m = RC.METRICS[metric];
+    Array.prototype.forEach.call(document.querySelectorAll("#communityBody button[data-metric]"), function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-metric") === metric ? "true" : "false");
+    });
+
+    // Everyone, and you beside them
+    var head = [s.overall].concat(you ? [you] : []);
+    var rg = range(head, 0.9, 1.1);
+    var html = "<div class='fcard' id='communityHead'><h3>" + m.name + ": everyone" + (you ? " and you" : "") + "</h3>" +
+      "<p class='small muted' style='margin:0 0 8px'>The dot is the best estimate and the bar its likely range. The blue line is TBC: a bar that crosses it means the server pays like TBC.</p>" +
+      frow(s.overall, rg, false, "", true) + (you ? frow(you, rg, false, "you", true) : "") + faxis(rg, true);
+    if (metric === "dealt" && s.overall.k1 !== undefined) {
+      html += "<details class='small' style='margin-top:10px'><summary>Details: the damage part and the speed part</summary><p class='muted' style='margin:6px 0 0'>" +
+        "The dealing formula has one part for the damage you do and one for your weapon speed. Everyone: damage part " + fx(s.overall.k1, 2) + " (likely " +
+        fx(s.overall.k1 - 2 * s.overall.k1Se, 2) + " to " + fx(s.overall.k1 + 2 * s.overall.k1Se, 2) + "), speed part " + fx(s.overall.k2, 2) + " (likely " +
+        fx(s.overall.k2 - 2 * s.overall.k2Se, 2) + " to " + fx(s.overall.k2 + 2 * s.overall.k2Se, 2) + "). " +
+        "If both parts move together, the server changed a plain rate (Rate.Rage.Income in TrinityCore). If only one moves, it changed the formula itself.</p></details>";
+    }
+    html += "</div>";
+
+    // the four breakdowns
+    html += "<div class='forests'>";
+    FORESTS.forEach(function (g) {
+      var rows = s.groups[g.key] || [];
+      if (!rows.length) return;
+      var r = range(rows, 0.9, 1.1);
+      html += "<div class='fcard' id='forest-" + g.key + "'><h3>" + g.title + "</h3><p class='small muted' style='margin:0 0 8px'>" + g.look[metric] + "</p>";
+      rows.forEach(function (row) { html += frow(row, r, mine && mine[g.key][row.key]); });
+      html += faxis(r) + "</div>";
+    });
+    html += "</div>";
+
+    // player by player
+    var players = s.players.filter(has).slice(0, 300);
+    var lines = players.map(function (p) { return { p: p, you: false }; });
+    if (you && has(you)) lines.push({ p: you, you: true });
+    lines.sort(function (a, b) { return V(a.p) - V(b.p); });
+    var prg = range(lines.map(function (l) { return l.p; }), 0.8, 1.2);
+    var step = lines.length > 60 ? 3 : 5, height = Math.max(40, lines.length * step + 10);
+    var cross = players.filter(function (p) { return V(p) - 2 * S(p) <= 1 && V(p) + 2 * S(p) >= 1; }).length;
+    html += "<div class='fcard' id='communityPlayers'><h3>" + m.name + ": player by player</h3><p class='small muted' style='margin:0 0 8px'>Each line is one player: the dot is their result, the line its likely range. " +
+      "If the server pays everyone the same, almost every line sits on the same spot. A player far from the rest usually has a setup the addon misreads." + (you && has(you) ? " Your line is blue." : "") + "</p>" +
+      "<div class='pchart' style='height:" + height + "px'>" + (prg.tbc ? "<div class='tbc' style='left:" + at(1, prg) + "'></div>" : "");
+    lines.forEach(function (l, i) {
+      var top = (6 + i * step) + "px", lo = at(V(l.p) - 2 * S(l.p), prg), hi = at(V(l.p) + 2 * S(l.p), prg);
+      html += "<div class='pline" + (l.you ? " you" : "") + "' style='top:" + top + ";left:" + lo + ";width:calc(" + hi + " - " + lo + ")'></div>" +
+        "<div class='pdot" + (l.you ? " you" : "") + "' style='top:" + top + ";left:" + at(V(l.p), prg) + "'></div>";
+    });
+    html += "</div><div class='fbar ticks' style='margin-top:2px'>" + ticks(prg) + "</div>" +
+      "<p class='small' style='margin:6px 0 0'>" + players.length + (s.players.length > players.length ? " of " + s.players.length : "") + " player" + (players.length === 1 ? "" : "s") +
+      " shown, " + cross + " of " + players.length + " likely ranges cross TBC. No names or install IDs are shown.</p></div>";
+    el.innerHTML = html;
+  }
 
   // The player's own rows: those of every snapshot that has clean samples.
   function ownKeys(d) {
@@ -682,6 +921,9 @@ taken rage  = 2.5 &times; damage taken / c</pre>
   // One line under the header, so the community figures are reachable without an export.
   function renderHeadline() {
     var line = $("communityLine"), st = community.state, s = community.data;
+    // always the newest era with data, whatever the charts below show
+    var hv = st === "ok" && s.playerCount && s.eras && s.eras.length ? s.eras[s.eras.length - 1] : null;
+    if (hv) s = hv;
     line.hidden = st === "off";
     if (st === "loading") line.innerHTML = "<span class='muted'>Loading community figures...</span>";
     else if (st === "failed") line.innerHTML = "<span class='muted'>Community figures could not be loaded right now.</span>";
@@ -690,7 +932,9 @@ taken rage  = 2.5 &times; damage taken / c</pre>
       var parts = [];
       if (s.overall.ratio !== undefined) parts.push("dealing <b>" + fx(s.overall.ratio, 2) + "&times;</b>");
       if (s.overall.taken !== undefined) parts.push("taking <b>" + fx(s.overall.taken, 2) + "&times;</b>");
-      line.innerHTML = "<b>" + s.playerCount + "</b> player" + (s.playerCount === 1 ? "" : "s") + " so far" +
+      var since = hv && hv.era !== null && RC.PATCHES.length ? (hv.era === NEWEST ? " since the " + esc(RC.PATCHES[NEWEST - 1].name) :
+        " before the " + esc(RC.PATCHES[NEWEST - 1].name) + " (none since yet)") : " so far";
+      line.innerHTML = "<b>" + s.playerCount + "</b> player" + (s.playerCount === 1 ? "" : "s") + since +
         (parts.length ? ": " + parts.join(", ") + " TBC" : ", not enough clean samples for a pooled result yet") +
         ". <a href='#community'>See community figures</a>";
     }
@@ -707,6 +951,15 @@ taken rage  = 2.5 &times; damage taken / c</pre>
   window.addEventListener("wheel", function () { deepLink = false; }, { once: true, passive: true });
   window.addEventListener("keydown", function () { deepLink = false; }, { once: true });
 
+  $("communityBody").addEventListener("click", function (e) {
+    var eb = e.target.closest ? e.target.closest("[data-era]") : null;
+    if (eb) { communityEra = Number(eb.getAttribute("data-era")); renderCommunity(); return; }
+    var b = e.target.closest ? e.target.closest("[data-metric]") : null;
+    if (!b) return;
+    metric = b.getAttribute("data-metric");
+    renderCharts();
+  });
+
   function renderCommunity() {
     renderHeadline();
     var body = $("communityBody");
@@ -719,62 +972,32 @@ taken rage  = 2.5 &times; damage taken / c</pre>
       settleDeepLink();
       return;
     }
-    var s = community.data;
-    if (!s.playerCount) {
+    var all = community.data;
+    if (!all.playerCount) {
       body.innerHTML = "<div class='placeholder'>No one has submitted yet. Be the first: paste your export above and press Submit.</div>";
       settleDeepLink();
       return;
     }
+    var cv = communityView(all), s = cv.v;
     var d = current && current.data;
+    if (d && cv.era !== null && !ownEras(d).legacy) d = exportInEra(d, cv.era);
     var mine = d ? ownKeys(d) : null;
     var you = d ? youRow(d) : null;
-    var html = "<p class='muted' style='margin-top:0'>Pooled from <b>" + s.playerCount + "</b> player" + (s.playerCount === 1 ? "" : "s") + " and <b>" +
-      s.overall.n + "</b> clean samples, with the addon's own maths on everyone's summed data. One setting such as Rate.Rage.Income moves every row the same way; a changed formula shows up as a drift. " +
-      "Each row is the dealing ratio with its margin (two standard errors); the blue line is TBC. (Updated " + esc(new Date(s.generatedAt * 1000).toLocaleString()) + ")</p>";
-
-    // Everyone, and you beside them
-    var head = [s.overall].concat(you ? [you] : []);
-    var rg = range(head, 0.9, 1.1);
-    html += "<div class='fcard' id='communityHead'><h3>Everyone" + (you ? " and you" : "") + "</h3>" + frow(s.overall, rg, false, "", true) + (you ? frow(you, rg, false, "you", true) : "") + faxis(rg, true);
-    var taking = [];
-    if (s.overall.taken !== undefined) taking.push("everyone " + fx(s.overall.taken, 2) + " &plusmn; " + fx(2 * s.overall.takenSe, 2));
-    if (you && you.taken !== undefined) taking.push("you " + fx(you.taken, 2) + " &plusmn; " + fx(2 * you.takenSe, 2));
-    if (taking.length) html += "<p class='small' style='margin:6px 0 0'>Taking damage, against TBC's coefficient of 2.5: " + taking.join("; ") + ".</p>";
-    if (s.overall.k1 !== undefined) html += "<p class='small muted' style='margin:4px 0 0'>Split of the dealt formula, everyone: damage part " + fx(s.overall.k1, 2) + " &plusmn; " + fx(2 * s.overall.k1Se, 2) +
-      ", speed part " + fx(s.overall.k2, 2) + " &plusmn; " + fx(2 * s.overall.k2Se, 2) + ".</p>";
-    html += "</div>";
-
-    // the four forests
-    html += "<div class='forests'>";
-    FORESTS.forEach(function (g) {
-      var rows = s.groups[g.key] || [];
-      if (!rows.length) return;
-      var r = range(rows, 0.9, 1.1);
-      html += "<div class='fcard' id='forest-" + g.key + "'><h3>" + g.title + "</h3>";
-      rows.forEach(function (row) { html += frow(row, r, mine && mine[g.key][row.key]); });
-      html += faxis(r) + "<p class='small muted' style='margin:6px 0 0'>" + g.note + "</p></div>";
-    });
-    html += "</div>";
-
-    // player by player
-    var players = s.players.filter(function (p) { return p.ratio !== undefined; }).slice(0, 300);
-    var lines = players.map(function (p) { return { ratio: p.ratio, se: p.se }; });
-    if (you && you.ratio !== undefined) lines.push({ ratio: you.ratio, se: you.se, you: true });
-    lines.sort(function (a, b) { return a.ratio - b.ratio; });
-    var prg = range(lines, 0.8, 1.2);
-    var step = lines.length > 60 ? 3 : 5, height = Math.max(40, lines.length * step + 10);
-    var cross = players.filter(function (p) { return p.ratio - 2 * p.se <= 1 && p.ratio + 2 * p.se >= 1; }).length;
-    html += "<div class='fcard' id='communityPlayers'><h3>Player by player</h3><p class='small muted' style='margin:0 0 8px'>Each line is one player's dealing ratio with its margin, sorted. " +
-      "If the server pays everyone the same, about 19 in 20 margins cross the TBC line. A few players far off point at setups the addon misreads, or junk submissions." + (you && you.ratio !== undefined ? " Your line is blue." : "") + "</p>" +
-      "<div class='pchart' style='height:" + height + "px'><div class='tbc' style='left:" + at(1, prg) + "'></div>";
-    lines.forEach(function (l, i) {
-      var top = (6 + i * step) + "px", lo = at(l.ratio - 2 * l.se, prg), hi = at(l.ratio + 2 * l.se, prg);
-      html += "<div class='pline" + (l.you ? " you" : "") + "' style='top:" + top + ";left:" + lo + ";width:calc(" + hi + " - " + lo + ")'></div>" +
-        "<div class='pdot" + (l.you ? " you" : "") + "' style='top:" + top + ";left:" + at(l.ratio, prg) + "'></div>";
-    });
-    html += "</div><div class='paxis'><span>" + fx(prg.lo, 2) + "</span><span class='t'>1.00 TBC</span><span>" + fx(prg.hi, 2) + "</span></div>" +
-      "<p class='small' style='margin:6px 0 0'>" + players.length + (s.players.length > players.length ? " of " + s.players.length : "") + " player" + (players.length === 1 ? "" : "s") + " shown, " +
-      cross + " of " + players.length + " margins cross 1.00. No names or install IDs are shown.</p></div>";
+    lastCommunity = { s: s, you: you, mine: mine };
+    var eraLine = "";
+    if (cv.era !== null) {
+      eraLine = "<div class='era" + (cv.era === NEWEST ? "" : " stale") + "' id='communityEra'>Showing <b>" + esc(RC.eraLabel(cv.era)) + "</b>." +
+        (cv.era === NEWEST && RC.PATCHES.length ? " The " + patchLink(NEWEST - 1) + " changed rage, so older data is kept apart." : "") +
+        staleNote(cv.era) + (all.unplaced ? " " + all.unplaced + " samples are left out: it is not known which side of a patch they are from (RageCheck 0.3 and older does not record it)." : "") +
+        eraButtons(cv.list, cv.era, "data-era") + "</div>";
+    }
+    var html = eraLine + "<p class='muted' style='margin-top:0'>Pooled from <b>" + s.playerCount + "</b> player" + (s.playerCount === 1 ? "" : "s") + " and <b>" +
+      s.overall.n + "</b> clean samples. 1.00 means the server pays exactly what the TBC formula pays. (Updated " + esc(new Date(s.generatedAt * 1000).toLocaleString()) + ")</p>";
+    html += answerCards(s, you);
+    html += standsOutBox(s);
+    html += "<div class='switch' role='group' aria-label='What the charts show'>" +
+      "<button type='button' data-metric='dealt'>Dealing damage</button><button type='button' data-metric='taken'>Taking damage</button></div>";
+    html += "<div id='communityCharts'></div>";
 
     // rage per minute and swing outcomes
     html += "<div class='fcard'><h3>Rage per combat minute and swing outcomes</h3><div class='table-wrap'><table id='communityRage'><thead><tr><th class='l'>Who</th><th>Combat min</th>" +
@@ -794,6 +1017,7 @@ taken rage  = 2.5 &times; damage taken / c</pre>
     }
     html += "</div>";
     body.innerHTML = html;
+    renderCharts();
 
     var urls = downloads(s);
     $("sumsJson").href = urls[0];

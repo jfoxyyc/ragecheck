@@ -66,6 +66,8 @@
       if (!isNum(s.lvl)) e.push("Snapshot " + (i + 1) + " has no level.");
       if (s.spdMH !== undefined && !isNum(s.spdMH)) e.push("Snapshot " + (i + 1) + " has a bad main hand speed.");
       if (s.spdOH !== undefined && !isNum(s.spdOH)) e.push("Snapshot " + (i + 1) + " has a bad off hand speed.");
+      if (s.tEnd !== undefined && !isNum(s.tEnd)) e.push("Snapshot " + (i + 1) + " has a bad end time (tEnd).");
+      if (s.build !== undefined && typeof s.build !== "string") e.push("Snapshot " + (i + 1) + " has a bad client build.");
     });
     d.counters.forEach(function (c, i) {
       // An empty table exports as [] from the addon's JSON writer.
@@ -321,11 +323,115 @@
     return m ? Number(m[3]) + " " + MONTHS[Number(m[2]) - 1] + " " + m[1] : "time unknown";
   }
 
+  // --- Server patches ------------------------------------------------------------------------
+
+  // A server patch that changes rage splits the data. The 3.3.5 client does not change with a
+  // server patch, so each one is listed by the window its live time is known to (unix seconds,
+  // UTC; the addon keeps the same list): from = the newest data known to be from before it,
+  // to = a time it was surely live. Add new patches at the end.
+  var PATCHES = [
+    { key: "2026-12", from: 1796714820, to: 1796827200, name: "December 2026 patch", short: "Dec 2026 patch",
+      note: "Rage from damage taken for warriors and bear-form druids cut to TBC levels, and TBC melee scaling against lower-level mobs restored.",
+      url: "https://project-epoch.org/news/patch-notes-2026-12" }
+  ];
+
+  // The era of a snapshot that took data from t to tEnd: 0 before the first patch, i between
+  // patch i-1 and patch i, PATCHES.length after the newest. A snapshot that overlaps a patch
+  // window, or ends at an unknown time before one, belongs to no era (null). Addon 0.4.0 and
+  // later start a new snapshot every day and login, so its snapshots fall on one side.
+  function eraOf(t, tEnd) {
+    if (!isNum(t) || t <= 0) return null;
+    var end = isNum(tEnd) ? Math.max(t, tEnd) : null;
+    for (var i = 0; i < PATCHES.length; i++) {
+      if (t < PATCHES[i].from) return end !== null && end < PATCHES[i].from ? i : null;
+      if (t < PATCHES[i].to) return null;
+    }
+    return PATCHES.length;
+  }
+  function eraLabel(i) {
+    if (!PATCHES.length) return "All data";
+    if (i === PATCHES.length) return "Since the " + PATCHES[i - 1].name;
+    if (i === 0) return "Before the " + PATCHES[0].name;
+    return "Between the " + PATCHES[i - 1].name + " and the " + PATCHES[i].name;
+  }
+  function eraShort(i) {
+    if (!PATCHES.length) return "All";
+    if (i === PATCHES.length) return "Since " + PATCHES[i - 1].short;
+    if (i === 0) return "Before " + PATCHES[0].short;
+    return PATCHES[i - 1].short + " to " + PATCHES[i].short;
+  }
+
+  // --- Reading the community figures in plain words -------------------------------------
+
+  // The TBC formula as the addon uses it (SPEC section 2): the level conversion c, then the
+  // rage TBC pays for one hit taken and for one white swing.
+  function conversion(level) {
+    var c = 0.0091107836 * level * level + 3.225598133 * level + 4.2652911;
+    return level > 70 ? c + 13.27 * (level - 70) : c;
+  }
+  function tbcTaken(level, damage) { return 2.5 * damage / conversion(level); }
+  function tbcDealt(level, damage, speed) { return (7.5 * damage / conversion(level) + Math.floor(3.5 * speed + 1e-9)) / 2; }
+
+  // The two things a ratio can be about, with the summary's field names for each.
+  var METRICS = {
+    dealt: { val: "ratio", se: "se", name: "Dealing damage", short: "dealing" },
+    taken: { val: "taken", se: "takenSe", name: "Taking damage", short: "taking" }
+  };
+
+  // One plain sentence for a ratio and its likely range (two standard errors).
+  function plainVerdict(metric, value, se) {
+    var lo = value - 2 * se, hi = value + 2 * se;
+    if (lo <= 1 && hi >= 1) return { tone: "good", text: metric === "taken" ? "Getting hit pays the same rage as TBC." : "Pays the same rage as TBC." };
+    if (value >= 1.5) {
+      return { tone: "bad", text: metric === "taken" ? "Getting hit gives about " + value.toFixed(1) + " times the rage TBC would." :
+        "Your swings give about " + value.toFixed(1) + " times the rage TBC would." };
+    }
+    var off = Math.round(Math.abs(value - 1) * 100);
+    return { tone: Math.abs(value - 1) < 0.1 ? "warn" : "bad",
+      text: (metric === "taken" ? "Getting hit gives " : "Your swings give ") + "about " + off + "% " + (value < 1 ? "less" : "more") + " rage than TBC." };
+  }
+
+  // Breakdown rows that disagree: in each group and for each metric, the highest and lowest
+  // rows whose likely ranges do not overlap. Each finding carries its caveats, because a
+  // pooled row can be one player, and hits at low levels pay under 1 rage.
+  var BREAKDOWN_NAMES = { level: "level band", speed: "weapon speed", setup: "setup", week: "week" };
+  function standsOut(summary) {
+    var found = [];
+    ["dealt", "taken"].forEach(function (metric) {
+      var m = METRICS[metric];
+      Object.keys(BREAKDOWN_NAMES).forEach(function (group) {
+        var rows = ((summary.groups || {})[group] || []).filter(function (r) { return isNum(r[m.val]) && isNum(r[m.se]); });
+        if (rows.length < 2) return;
+        var top = rows[0], bottom = rows[0];
+        rows.forEach(function (r) { if (r[m.val] > top[m.val]) top = r; if (r[m.val] < bottom[m.val]) bottom = r; });
+        if (top[m.val] - 2 * top[m.se] <= bottom[m.val] + 2 * bottom[m.se]) return;
+        var caveats = [];
+        var single = [top, bottom].filter(function (r) { return !(r.players >= 2); });
+        if (single.length === 2) caveats.push("each is a single player, so it may be about those players rather than the " + BREAKDOWN_NAMES[group]);
+        else if (single.length === 1) caveats.push("\"" + single[0].label + "\" is a single player");
+        if (metric === "taken" && group === "level" && (top.key === "1-9" || bottom.key === "1-9")) {
+          caveats.push("below level 10 a hit pays under 1 rage, which the addon measures less well");
+        }
+        found.push({
+          metric: metric, group: group, high: top, low: bottom, caveats: caveats,
+          text: m.name + " differs by " + BREAKDOWN_NAMES[group] + ": " + top.label + " " + top[m.val].toFixed(2) + " (" +
+            (top[m.val] - 2 * top[m.se]).toFixed(2) + " to " + (top[m.val] + 2 * top[m.se]).toFixed(2) + ") against " + bottom.label + " " +
+            bottom[m.val].toFixed(2) + " (" + (bottom[m.val] - 2 * bottom[m.se]).toFixed(2) + " to " + (bottom[m.val] + 2 * bottom[m.se]).toFixed(2) +
+            "). The likely ranges do not overlap."
+        });
+      });
+    });
+    return found;
+  }
+
   var api = {
+    conversion: conversion, tbcTaken: tbcTaken, tbcDealt: tbcDealt, METRICS: METRICS,
+    plainVerdict: plainVerdict, standsOut: standsOut,
     decode: decode, validate: validate, olsStats: olsStats, sumBuckets: sumBuckets,
     fits: fits, rates: rates, totalCounters: totalCounters, SWING_KEYS: SWING_KEYS,
     COUNTER_KEYS: COUNTER_KEYS, MAX_CHARS: MAX_CHARS,
     intakeProblems: intakeProblems, generationKey: generationKey, cleanTotal: cleanTotal,
+    PATCHES: PATCHES, eraOf: eraOf, eraLabel: eraLabel, eraShort: eraShort,
     GROUPS: GROUPS, levelBand: levelBand, speedBand: speedBand, setupOf: setupOf, weekOf: weekOf, weekLabel: weekLabel
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
